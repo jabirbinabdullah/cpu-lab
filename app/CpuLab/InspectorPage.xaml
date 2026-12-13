@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     NavigationCacheMode="Required"
-    AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" Background="Transparent">
+    AllowDrop="True" DragOver="OnFileDragOver" Drop="OnFileDrop" Background="Transparent">
 
     <!-- Ctrl+F jumps to the Search tab, as in most Windows apps (Q6). -->
     <Page.KeyboardAccelerators>
