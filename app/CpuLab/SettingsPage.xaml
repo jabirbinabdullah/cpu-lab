@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="CpuLab.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CpuLab"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24,8,24,24" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" />
+            <InfoBar x:Name="SaveProblem" Severity="Error" IsOpen="False" Title="Settings were not saved" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Appearance" Style="{StaticResource PanelTitle}" />
+                    <RadioButtons x:Name="ThemeChoice" Header="Colours" SelectionChanged="OnThemeChanged">
+                        <x:String>Use the Windows setting</x:String>
+                        <x:String>Light</x:String>
+                        <x:String>Dark</x:String>
+                    </RadioButtons>
+                    <NumberBox x:Name="FontSizeBox" Header="Editor text size" Minimum="8" Maximum="40"
+                               SmallChange="1" LargeChange="4" SpinButtonPlacementMode="Inline"
+                               HorizontalAlignment="Left" Width="200" ValueChanged="OnFontSizeChanged" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Debugger" Style="{StaticResource PanelTitle}" />
+                    <ComboBox x:Name="StartModeBox" Header="CPU to start with" MinWidth="240"
+                              SelectionChanged="OnStartModeChanged" />
+                    <TextBlock Style="{StaticResource WrapText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Text="Used the next time CPU Lab opens. To change the CPU now, use the list on the Debugger page." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="About CPU Lab" Style="{StaticResource PanelTitle}" />
+                    <TextBlock x:Name="VersionText" Style="{StaticResource StrongText}" />
+                    <TextBlock Style="{StaticResource WrapText}"
+                               Text="A modern successor to MS-DOS DEBUG for teaching x86 and ARM. Free software under the GNU General Public License, version 2." />
+                    <TextBlock Style="{StaticResource WrapText}"
+                               Text="Built with Unicorn (runs the code), Keystone (assembler) and Capstone (disassembler), and the Windows App SDK." />
+                    <TextBlock x:Name="SettingsFileText" Style="{StaticResource DimText}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

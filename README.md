@@ -8,7 +8,8 @@ predicts branches, caches memory and runs instructions out of order.
 It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
 sandbox, never directly on the computer.
 
-> Status: Phase 3 of 8 (core engine). The Windows app (WinUI 3) comes in Phase 4.
+> Status: Phase 4 of 8. The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
+> CPU Info and Settings pages. The animated "Inside the CPU" page comes in Phase 5.
 > See [docs/00-project-plan.md](docs/00-project-plan.md).
 
 ## What is here now
@@ -17,11 +18,35 @@ sandbox, never directly on the computer.
 | --- | --- |
 | `core/` | Assembler (Keystone), disassembler (Capstone), sandboxed CPU (Unicorn), registers and flags, a DEBUG-style console with undo, and teaching models of the pipeline, branch predictors, caches and out-of-order execution. |
 | `inspect/` | File inspector: format detection (MZ, PE, ELF and more), executable headers and layout (where a file starts and ends), strings, byte search and entropy. |
-| `platform/` | Reads the real processor's identity and features (CPUID on x86, Windows on ARM64). |
+| `platform/` | Reads the real processor's identity and features (CPUID on x86, Windows on ARM64), and keeps the app's settings. |
+| `viewmodel/` | Everything the app's screens show, worked out without any Windows code, so it is tested on every platform. |
+| `app/` | The Windows app: C++/WinRT, WinUI 3 and the Windows App SDK, as a Visual Studio solution. |
 | `tools/cpulab-debug` | A terminal version of the DEBUG console. |
 | `tests/` | GoogleTest suites, including the acceptance checks from the requirements. |
 
-## Build on Windows
+## Build the Windows app
+
+You need Windows 10 (version 1809) or newer, Visual Studio 2022 with the "Desktop development with
+C++" and "WinUI application development" workloads, CMake 3.25 or newer, and
+[vcpkg](https://github.com/microsoft/vcpkg) with the `VCPKG_ROOT` environment variable set.
+
+1. Build the libraries and engines the app links against. In PowerShell, from this folder:
+
+   ```powershell
+   .\scripts\build-app-deps.ps1
+   ```
+
+   The first run takes a while, because vcpkg builds the engines.
+2. Open `app\CpuLab.sln` in Visual Studio.
+3. Pick the `x64` platform and press F5.
+
+`CpuLab.exe` runs without installing anything: the Windows App SDK and the engine DLLs are copied
+beside it. To share the app, copy the whole output folder (`app\x64\Release\CpuLab`).
+
+The app is x64 only for now. It also runs on ARM64 Windows PCs through Windows' x64 emulation; a
+native ARM64 build waits on vcpkg's Unicorn package, which does not build for ARM64 Windows yet.
+
+## Build the libraries and tests on Windows
 
 You need Visual Studio 2022 (with "Desktop development with C++"), CMake 3.25 or newer, and
 [vcpkg](https://github.com/microsoft/vcpkg).

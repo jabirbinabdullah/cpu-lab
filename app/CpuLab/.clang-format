@@ -1,0 +1,5 @@
+# The precompiled header (pch.h) has to be the first include of every source file, and
+# windows.h has to come before the other Windows headers, so includes keep the order they are
+# written in here.
+BasedOnStyle: InheritParentConfig
+SortIncludes: Never

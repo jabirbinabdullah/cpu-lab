@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="CpuLab.InsideCpuPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CpuLab"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required">
+
+    <StackPanel Padding="24,8,24,24" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+        <TextBlock Text="Inside the CPU" Style="{StaticResource TitleTextBlockStyle}" />
+        <InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                 Title="Coming in the next version"
+                 Message="The simulator behind this page is built and tested. The animated screens arrive in Phase 5." />
+        <TextBlock Style="{StaticResource WrapText}"
+                   Text="This page will animate your program as a modern CPU runs it:" />
+        <TextBlock Style="{StaticResource WrapText}" Text="- Pipeline: each instruction moving through fetch, decode, execute, memory and write-back, with stalls and forwarding." />
+        <TextBlock Style="{StaticResource WrapText}" Text="- Out-of-order execution: micro-operations waiting in the reservation stations and retiring in order from the reorder buffer." />
+        <TextBlock Style="{StaticResource WrapText}" Text="- Branch prediction: the predictor's guesses, its hits and misses, and the cost of a wrong guess." />
+        <TextBlock Style="{StaticResource WrapText}" Text="- Cache: every memory access as a hit or a miss in each cache level." />
+    </StackPanel>
+</Page>

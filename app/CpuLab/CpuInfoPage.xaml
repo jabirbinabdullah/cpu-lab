@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Page
+    x:Class="CpuLab.CpuInfoPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CpuLab"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="24,8,24,24" Spacing="12" MaxWidth="1000" HorizontalAlignment="Left">
+            <TextBlock Text="Your processor" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Style="{StaticResource WrapText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Text="What the CPU in this PC can do, read from the processor itself. The last column says whether CPU Lab's simulator can run that feature, or only show it." />
+            <Border Style="{StaticResource Card}">
+                <StackPanel x:Name="SummaryPanel" Spacing="4" />
+            </Border>
+            <StackPanel x:Name="NotesPanel" Spacing="4" />
+            <StackPanel x:Name="GroupsPanel" Spacing="8" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
