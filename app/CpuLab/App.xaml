@@ -64,6 +64,59 @@
                 <Setter Property="Padding" Value="6,2" />
             </Style>
 
+            <!-- Inside the CPU: one pipeline cell, coloured by what the instruction is doing. -->
+            <Style x:Key="PipeCell" TargetType="Border">
+                <Setter Property="Width" Value="40" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+            </Style>
+            <Style x:Key="PipeStage" TargetType="Border" BasedOn="{StaticResource PipeCell}">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="PipeWait" TargetType="Border" BasedOn="{StaticResource PipeCell}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+            <Style x:Key="PipeFlush" TargetType="Border" BasedOn="{StaticResource PipeCell}">
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorDisabledBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="PipeNow" TargetType="Border" BasedOn="{StaticResource PipeCell}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="PipeStageNow" TargetType="Border" BasedOn="{StaticResource PipeStage}">
+                <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+            </Style>
+            <Style x:Key="PipeWaitNow" TargetType="Border" BasedOn="{StaticResource PipeWait}">
+                <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+            </Style>
+            <Style x:Key="PipeFlushNow" TargetType="Border" BasedOn="{StaticResource PipeFlush}">
+                <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
+            </Style>
+            <Style x:Key="SlotRunning" TargetType="Border" BasedOn="{StaticResource Card}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="SlotDone" TargetType="Border" BasedOn="{StaticResource Card}">
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBackgroundBrush}" />
+            </Style>
+            <Style x:Key="StatValue" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}" />
+            <Style x:Key="OnAccentText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="CautionText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+
             <Style x:Key="FlagOn" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                 <Setter Property="CornerRadius" Value="4" />

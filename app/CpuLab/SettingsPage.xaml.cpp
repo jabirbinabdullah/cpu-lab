@@ -21,7 +21,7 @@ using CpuLabApp::Theme;
 using namespace Microsoft::UI::Xaml::Controls;
 
 namespace {
-constexpr char kVersion[] = "0.4.0";
+constexpr char kVersion[] = "0.5.0";
 }
 
 void SettingsPage::InitializeComponent() {
