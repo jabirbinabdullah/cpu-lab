@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <gtest/gtest.h>
+#include <optional>
 #include <random>
 #include <string>
 
@@ -16,10 +17,31 @@ namespace {
 
 using Bytes = std::vector<std::uint8_t>;
 
+/// Reads an environment variable. On Windows this uses _dupenv_s, because MSVC rejects getenv
+/// as unsafe (warning C4996, an error with warnings as errors).
+std::optional<std::string> envValue(const char* name) {
+#ifdef _MSC_VER
+    char* buffer = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&buffer, &size, name) != 0 || buffer == nullptr) {
+        return std::nullopt;
+    }
+    std::string value(buffer);
+    std::free(buffer);
+    return value;
+#else
+    const char* value = std::getenv(name);
+    if (value == nullptr) {
+        return std::nullopt;
+    }
+    return std::string(value);
+#endif
+}
+
 /// With CPULAB_ROBUSTNESS_TRACE set, every input is printed as hex before it runs, so an input
 /// that hangs or crashes can be found and turned into a regression test.
 void runTraced(const Target& target, Input input) {
-    static const bool trace = std::getenv("CPULAB_ROBUSTNESS_TRACE") != nullptr;
+    static const bool trace = envValue("CPULAB_ROBUSTNESS_TRACE").has_value();
     if (trace) {
         std::string hex;
         for (const auto b : input) {
@@ -34,8 +56,8 @@ void runTraced(const Target& target, Input input) {
 }
 
 int iterations() {
-    if (const char* text = std::getenv("CPULAB_ROBUSTNESS_ITERATIONS")) {
-        return std::max(1, std::atoi(text));
+    if (const auto text = envValue("CPULAB_ROBUSTNESS_ITERATIONS")) {
+        return std::max(1, std::atoi(text->c_str()));
     }
     return 300;
 }
