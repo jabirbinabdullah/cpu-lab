@@ -1,0 +1,68 @@
+# CPU Lab
+
+CPU Lab is a modern, native Windows successor to MS-DOS `DEBUG.COM`, built for teaching
+microprocessor systems. It lets students look inside a processor: registers and flags,
+assembling and disassembling, memory, files and their headers, and how a modern CPU pipelines,
+predicts branches, caches memory and runs instructions out of order.
+
+It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
+sandbox, never directly on the computer.
+
+> Status: Phase 3 of 8 (core engine). The Windows app (WinUI 3) comes in Phase 4.
+> See [docs/00-project-plan.md](docs/00-project-plan.md).
+
+## What is here now
+
+| Part | What it does |
+| --- | --- |
+| `core/` | Assembler (Keystone), disassembler (Capstone), sandboxed CPU (Unicorn), registers and flags, a DEBUG-style console with undo, and teaching models of the pipeline, branch predictors, caches and out-of-order execution. |
+| `inspect/` | File inspector: format detection (MZ, PE, ELF and more), executable headers and layout (where a file starts and ends), strings, byte search and entropy. |
+| `platform/` | Reads the real processor's identity and features (CPUID on x86, Windows on ARM64). |
+| `tools/cpulab-debug` | A terminal version of the DEBUG console. |
+| `tests/` | GoogleTest suites, including the acceptance checks from the requirements. |
+
+## Build on Windows
+
+You need Visual Studio 2022 (with "Desktop development with C++"), CMake 3.25 or newer, and
+[vcpkg](https://github.com/microsoft/vcpkg).
+
+```bat
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+  -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Run these from a "Developer Command Prompt for VS 2022". vcpkg downloads and builds the engines
+the first time.
+
+## Build on Linux
+
+```sh
+scripts/build-deps-linux.sh ~/cpulab-deps-src ~/cpulab-deps
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=~/cpulab-deps
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Add `-DCPULAB_SANITIZE=ON` to build with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Try the DEBUG console
+
+```sh
+./build/tools/cpulab-debug x86-16
+```
+
+Then type `A`, a few instructions such as `MOV AX,1234`, an empty line, then `R`, `T` and `U`.
+`BACK` undoes the last step. `?` lists all commands.
+
+## What the sandbox can run
+
+The disassembler understands every modern x86 extension, including AVX-512. The sandbox can
+run up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512 instructions are shown and
+explained but not run, because the Unicorn engine does not support them yet.
+
+## Licence
+
+GPL-2.0-only, because CPU Lab links Unicorn and Keystone, which are GPL-2.0.
+Capstone is BSD-3-Clause. GoogleTest is BSD-3-Clause.

@@ -1,0 +1,13 @@
+{
+  "name": "cpu-lab",
+  "version": "0.1.0",
+  "description": "CPU Lab: a modern successor to MS-DOS DEBUG.COM for teaching microprocessors",
+  "license": "GPL-2.0-only",
+  "dependencies": [
+    { "name": "capstone", "default-features": false, "features": ["x86", "arm", "arm64"] },
+    "keystone",
+    "unicorn",
+    "gtest"
+  ],
+  "builtin-baseline": "d07e37a8b507a250a09696253b41e1a82df0240e"
+}
