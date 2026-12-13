@@ -10,16 +10,139 @@
     mc:Ignorable="d"
     NavigationCacheMode="Required">
 
-    <StackPanel Padding="24,8,24,24" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
-        <TextBlock Text="Inside the CPU" Style="{StaticResource TitleTextBlockStyle}" />
-        <InfoBar Severity="Informational" IsOpen="True" IsClosable="False"
-                 Title="Coming in the next version"
-                 Message="The simulator behind this page is built and tested. The animated screens arrive in Phase 5." />
-        <TextBlock Style="{StaticResource WrapText}"
-                   Text="This page will animate your program as a modern CPU runs it:" />
-        <TextBlock Style="{StaticResource WrapText}" Text="- Pipeline: each instruction moving through fetch, decode, execute, memory and write-back, with stalls and forwarding." />
-        <TextBlock Style="{StaticResource WrapText}" Text="- Out-of-order execution: micro-operations waiting in the reservation stations and retiring in order from the reorder buffer." />
-        <TextBlock Style="{StaticResource WrapText}" Text="- Branch prediction: the predictor's guesses, its hits and misses, and the cost of a wrong guess." />
-        <TextBlock Style="{StaticResource WrapText}" Text="- Cache: every memory access as a hit or a miss in each cache level." />
-    </StackPanel>
+    <Grid Padding="24,8,24,16" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="2">
+            <TextBlock Text="Inside the CPU" Style="{StaticResource TitleTextBlockStyle}" />
+            <TextBlock Style="{StaticResource LabelText}" TextWrapping="Wrap"
+                       Text="A simplified textbook model of how a modern processor runs your program, one step at a time. It is not a cycle-exact copy of a real chip." />
+        </StackPanel>
+
+        <SelectorBar x:Name="Tabs" Grid.Row="1" SelectionChanged="OnTabChanged"
+                     AutomationProperties.Name="What to look at">
+            <SelectorBarItem Text="Pipeline" IsSelected="True" />
+            <SelectorBarItem Text="Out-of-order" />
+            <SelectorBarItem Text="Branch prediction" />
+            <SelectorBarItem Text="Cache" />
+        </SelectorBar>
+
+        <!-- Step controls, then the options for the current tab. -->
+        <StackPanel Grid.Row="2" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="FirstButton" Click="OnFirst" ToolTipService.ToolTip="Go back to the start">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE892;" FontSize="14" />
+                        <TextBlock Text="Start" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="PreviousButton" Click="OnPrevious" ToolTipService.ToolTip="One step back (Shift+F10)">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F10" Modifiers="Shift" />
+                    </Button.KeyboardAccelerators>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                        <TextBlock x:Name="PreviousText" Text="Previous cycle" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="NextButton" Click="OnNext" Style="{StaticResource AccentButtonStyle}"
+                        ToolTipService.ToolTip="One step forward (F10)">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F10" />
+                    </Button.KeyboardAccelerators>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock x:Name="NextText" Text="Next cycle" />
+                        <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                    </StackPanel>
+                </Button>
+                <ToggleButton x:Name="PlayButton" Click="OnPlay" ToolTipService.ToolTip="Step on by itself (F5)">
+                    <ToggleButton.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="F5" />
+                    </ToggleButton.KeyboardAccelerators>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="14" />
+                        <TextBlock x:Name="PlayText" Text="Play" />
+                    </StackPanel>
+                </ToggleButton>
+                <Button x:Name="LastButton" Click="OnLast" ToolTipService.ToolTip="Jump to the end">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="Show all" />
+                        <FontIcon Glyph="&#xE893;" FontSize="14" />
+                    </StackPanel>
+                </Button>
+                <TextBlock x:Name="PositionText" Style="{StaticResource StrongText}" Margin="8,0,0,0"
+                           AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <StackPanel x:Name="OptionsPanel" Orientation="Horizontal" Spacing="8" />
+        </StackPanel>
+
+        <StackPanel x:Name="StatsPanel" Grid.Row="3" Orientation="Horizontal" Spacing="12" />
+
+        <Grid Grid.Row="4" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="300" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Grid.Column="0">
+                <ScrollViewer x:Name="ContentScroller" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Auto">
+                    <StackPanel x:Name="ContentPanel" Spacing="12" Padding="0,0,12,12" />
+                </ScrollViewer>
+            </Border>
+            <Border Style="{StaticResource Card}" Grid.Column="1" VerticalAlignment="Top">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="What is happening" Style="{StaticResource PanelTitle}" />
+                    <StackPanel x:Name="ExplainPanel" Spacing="8"
+                                AutomationProperties.LiveSetting="Polite"
+                                AutomationProperties.Name="What is happening" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Expander Grid.Row="5" Header="Change the program or the memory reads"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Grid ColumnSpacing="12" RowSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="300" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Column="0" Spacing="8">
+                    <TextBlock Style="{StaticResource LabelText}" TextWrapping="Wrap"
+                               Text="Program for the pipeline, out-of-order and branch tabs. Registers r0 to r31; add, sub, and, or, xor, slt, addi, mul, lw, sw, beq, bne, j, nop." />
+                    <TextBox x:Name="ProgramBox" AcceptsReturn="True" TextWrapping="NoWrap" Height="180"
+                             FontFamily="{StaticResource MonoFont}" IsSpellCheckEnabled="False"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Program" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Use this program" Click="OnUseProgram" />
+                        <Button Content="Example program" Click="OnExampleProgram" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="8">
+                    <TextBlock Style="{StaticResource LabelText}" TextWrapping="Wrap"
+                               Text="Memory reads for the cache tab, as hex addresses." />
+                    <TextBox x:Name="ReadsBox" AcceptsReturn="True" TextWrapping="Wrap" Height="120"
+                             FontFamily="{StaticResource MonoFont}" IsSpellCheckEnabled="False"
+                             AutomationProperties.Name="Memory reads" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Use these reads" Click="OnUseReads" />
+                        <Button Content="Example reads" Click="OnExampleReads" />
+                    </StackPanel>
+                </StackPanel>
+                <InfoBar x:Name="ProgramProblem" Grid.Row="1" Grid.ColumnSpan="2" Severity="Error"
+                         IsOpen="False" Title="That did not work" />
+            </Grid>
+        </Expander>
+    </Grid>
 </Page>

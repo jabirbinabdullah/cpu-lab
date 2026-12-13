@@ -7,6 +7,7 @@
 #include "cpulab/platform/Settings.hpp"
 #include "cpulab/viewmodel/CpuInfoViewModel.hpp"
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
+#include "cpulab/viewmodel/InsideCpuViewModel.hpp"
 #include "cpulab/viewmodel/InspectorViewModel.hpp"
 
 #include <array>
@@ -34,6 +35,8 @@ class AppState {
     /// The Debugger's data. Made on first use, in the CPU mode the user last picked.
     cpulab::viewmodel::DebuggerViewModel* debugger();
     cpulab::viewmodel::InspectorViewModel& inspector() noexcept { return inspector_; }
+    /// The Inside the CPU page's data: the program, the options and the current step.
+    cpulab::viewmodel::InsideCpuViewModel& insideCpu() noexcept { return insideCpu_; }
     /// Reads the real processor on first use.
     const cpulab::viewmodel::CpuInfoViewModel& cpuInfo();
 
@@ -70,6 +73,7 @@ class AppState {
     cpulab::platform::Settings settings_;
     std::unique_ptr<cpulab::viewmodel::DebuggerViewModel> debugger_;
     cpulab::viewmodel::InspectorViewModel inspector_;
+    cpulab::viewmodel::InsideCpuViewModel insideCpu_;
     std::unique_ptr<cpulab::viewmodel::CpuInfoViewModel> cpuInfo_;
 };
 
