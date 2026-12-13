@@ -26,11 +26,34 @@
     <WindowsTargetPlatformMinVersion>10.0.17763.0</WindowsTargetPlatformMinVersion>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
-    <!-- A plain .exe with the Windows App SDK copied beside it: no MSIX package and nothing for
-         the user to install first. -->
+    <!-- Two ways to build (docs/08-release.md):
+         - default: a plain CpuLab.exe with the Windows App SDK copied beside it, for working on
+           the app in Visual Studio (F5). Not for handing out.
+         - CpuLabPackage=true: the signed MSIX installer for classrooms (Q8), made by
+           scripts\package-msix.ps1. It does not carry the Windows App SDK runtime: it depends on
+           Microsoft's framework package, which Windows installs separately. -->
+    <CpuLabPackage Condition="'$(CpuLabPackage)' == ''">false</CpuLabPackage>
+  </PropertyGroup>
+  <PropertyGroup Label="Globals" Condition="'$(CpuLabPackage)' != 'true'">
     <WindowsPackageType>None</WindowsPackageType>
     <AppxPackage>false</AppxPackage>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+  </PropertyGroup>
+  <PropertyGroup Label="Globals" Condition="'$(CpuLabPackage)' == 'true'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <AppxPackage>true</AppxPackage>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+    <AppxBundle>Never</AppxBundle>
+    <UapAppxPackageBuildMode>SideloadOnly</UapAppxPackageBuildMode>
+    <AppxSymbolPackageEnabled>false</AppxSymbolPackageEnabled>
+    <AppxPackageDir>$(MSBuildThisFileDirectory)..\..\out\msix\</AppxPackageDir>
+    <!-- Own build folders, so the two kinds of build never mix their files. -->
+    <OutDir>$(MSBuildThisFileDirectory)..\$(Platform)\$(Configuration)-msix\$(ProjectName)\</OutDir>
+    <IntDir>$(Platform)\$(Configuration)-msix\</IntDir>
+    <!-- scripts\package-msix.ps1 passes the certificate; without one the package is not signed. -->
+    <AppxPackageSigningEnabled Condition="'$(PackageCertificateThumbprint)' != ''">true</AppxPackageSigningEnabled>
+    <AppxPackageSigningEnabled Condition="'$(PackageCertificateThumbprint)' == ''">false</AppxPackageSigningEnabled>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <ItemGroup Label="ProjectConfigurations">
@@ -109,6 +132,11 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <Manifest Include="app.manifest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CpuLabPackage)' == 'true'">
+    <AppxManifest Include="Package.appxmanifest">
+      <SubType>Designer</SubType>
+    </AppxManifest>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -204,19 +232,32 @@
   <ItemGroup>
     <ResourceCompile Include="CpuLab.rc" />
     <Image Include="Assets\CpuLab.ico" />
+    <!-- Start menu and taskbar pictures for the MSIX package. -->
+    <Image Include="Assets\*.png">
+      <DeploymentContent>true</DeploymentContent>
+    </Image>
+    <None Include="Package.appxmanifest" Condition="'$(CpuLabPackage)' != 'true'" />
     <None Include="packages.config" />
   </ItemGroup>
   <!-- The engines are DLLs: copy them beside CpuLab.exe. -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(CpuLabPackage)' != 'true'">
     <CopyFileToFolders Include="$(CpuLabDeps)bin\*.dll">
       <DestinationFolders>$(OutDir)</DestinationFolders>
     </CopyFileToFolders>
   </ItemGroup>
   <!-- The GPL asks that the licence travels with the program, and the engines ask for their notices (Q9). -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(CpuLabPackage)' != 'true'">
     <CopyFileToFolders Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md">
       <DestinationFolders>$(OutDir)</DestinationFolders>
     </CopyFileToFolders>
+  </ItemGroup>
+  <!-- In the MSIX package the same files (engines, licence, notices) go next to CpuLab.exe. scripts\package-msix.ps1 checks
+       that they are there. -->
+  <ItemGroup Condition="'$(CpuLabPackage)' == 'true'">
+    <None Include="$(CpuLabDeps)bin\*.dll;..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md">
+      <DeploymentContent>true</DeploymentContent>
+      <Link>%(Filename)%(Extension)</Link>
+    </None>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

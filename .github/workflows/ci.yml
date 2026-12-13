@@ -130,6 +130,13 @@ jobs:
         with:
           name: CpuLab-win-x64
           path: dist
+      - name: Build and check the MSIX installer (unsigned in CI)
+        shell: pwsh
+        run: ./scripts/package-msix.ps1 -Unsigned
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpuLab-msix-x64-unsigned
+          path: out/release/*.zip
 
   format:
     name: Code format
