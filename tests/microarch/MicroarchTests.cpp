@@ -236,5 +236,22 @@ TEST(TeachingProgram, ReportsMistakesWithLineNumbers) {
     EXPECT_EQ((*memory)[2].memoryAddress, 8U);
 }
 
+TEST(TeachingProgram, RegistersWrapAroundLikeRealSixtyFourBitRegisters) {
+    // Found by fuzzing: 2^32 * 2^32 used to overflow a signed number.
+    // A 64-bit register keeps only the low 64 bits, so the result is 0.
+    auto t = traceTeachingProgram("addi r1, r0, 4294967296\n"
+                                  "mul r2, r1, r1\n"
+                                  "beq r2, r0, done\n"
+                                  "addi r3, r0, 1\n"
+                                  "done: addi r4, r0, 9223372036854775807\n"
+                                  "addi r4, r4, 1\n"
+                                  "sub r5, r4, r1\n"
+                                  "sw r1, -9223372036854775808(r4)\n");
+    ASSERT_TRUE(t.ok()) << t.error();
+    ASSERT_GE(t->size(), 3U);
+    EXPECT_TRUE((*t)[2].taken);
+    EXPECT_EQ(t->back().memoryAddress, 0U);
+}
+
 } // namespace
 } // namespace cpulab::microarch

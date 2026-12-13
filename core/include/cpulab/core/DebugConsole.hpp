@@ -55,6 +55,8 @@ class DebugConsole {
     bool x86_16_;
     bool quit_ = false;
     std::optional<Location> assembling_;
+    /// Set after "R AX": like DEBUG.COM, the next line is the new value (empty keeps it).
+    std::optional<std::string> changingRegister_;
     std::optional<Location> nextUnassemble_;
     std::optional<Location> nextDump_;
 };

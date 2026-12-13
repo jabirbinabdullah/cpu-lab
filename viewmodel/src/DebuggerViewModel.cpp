@@ -530,6 +530,10 @@ std::vector<AnatomyRow> DebuggerViewModel::anatomy() const {
     return rows;
 }
 
+std::string DebuggerViewModel::consolePrompt() const {
+    return console_ ? console_->prompt() : "-";
+}
+
 std::string DebuggerViewModel::console(std::string_view line) {
     if (!console_) {
         return "^ Error: No program is loaded.\n";

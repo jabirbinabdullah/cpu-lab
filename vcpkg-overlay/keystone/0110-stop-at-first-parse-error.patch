@@ -1,0 +1,21 @@
+diff --git a/llvm/lib/MC/MCParser/AsmParser.cpp b/llvm/lib/MC/MCParser/AsmParser.cpp
+index 7cf8e78..1733bb1 100644
+--- a/llvm/lib/MC/MCParser/AsmParser.cpp
++++ b/llvm/lib/MC/MCParser/AsmParser.cpp
+@@ -715,10 +715,12 @@ size_t AsmParser::Run(bool NoInitialTextSection, uint64_t Address, bool NoFinali
+     }
+ 
+     //printf(">> 222 error = %u\n", Info.KsError);
+-    if (!KsError) {
+-        KsError = Info.KsError;
+-        return 0;
+-    }
++    // CPU Lab: stop at the first error. When parseStatement had already set KsError
++    // itself, the loop used to continue without moving past the bad statement (the
++    // recovery below is commented out), so it never ended.
++    if (!KsError)
++        KsError = Info.KsError ? Info.KsError : KS_ERR_ASM_STAT_TOKEN;
++    return 0;
+ 
+     // We had an error, validate that one was emitted and recover by skipping to
+     // the next line.

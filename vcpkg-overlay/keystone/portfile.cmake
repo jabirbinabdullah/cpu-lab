@@ -8,6 +8,7 @@ vcpkg_from_github(
         0001-fix-gcc15.patch
         0002-fix-cmake4.patch
         0100-fix-default-radix.patch # CPU Lab: decimal numbers were read as hex
+        0110-stop-at-first-parse-error.patch # CPU Lab: some bad input looped forever
 )
 
 vcpkg_find_acquire_program(PYTHON3)

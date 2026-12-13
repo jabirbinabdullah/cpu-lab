@@ -17,11 +17,15 @@ fetch unicorn    https://github.com/unicorn-engine/unicorn   2.1.4
 fetch keystone   https://github.com/keystone-engine/keystone 0.9.2
 fetch googletest https://github.com/google/googletest        v1.18.0
 
-# Keystone 0.9.2 reads decimal numbers as hex after any option call; CPU Lab carries a fix.
+# CPU Lab carries two Keystone 0.9.2 fixes: decimal numbers were read as hex after any option
+# call (0100), and some bad input made the assembler loop forever (0110).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if ! git -C "$WORK/keystone" apply --reverse --check "$SCRIPT_DIR/../vcpkg-overlay/keystone/0100-fix-default-radix.patch" 2>/dev/null; then
-  git -C "$WORK/keystone" apply "$SCRIPT_DIR/../vcpkg-overlay/keystone/0100-fix-default-radix.patch"
-fi
+for patch in 0100-fix-default-radix.patch 0110-stop-at-first-parse-error.patch; do
+  file="$SCRIPT_DIR/../vcpkg-overlay/keystone/$patch"
+  if ! git -C "$WORK/keystone" apply --reverse --check "$file" 2>/dev/null; then
+    git -C "$WORK/keystone" apply "$file"
+  fi
+done
 
 cmake -S "$WORK/capstone" -B "$WORK/capstone/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCAPSTONE_BUILD_TESTS=OFF -DCAPSTONE_BUILD_CSTOOL=OFF \

@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <charconv>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -63,6 +64,21 @@ std::optional<int> reg(const std::string& s) {
         return std::nullopt;
     }
     return n;
+}
+
+/// Register arithmetic wraps around at 64 bits, like a real register, instead of
+/// overflowing (which is undefined behaviour for signed numbers in C++).
+std::int64_t wrap(std::uint64_t value) {
+    return static_cast<std::int64_t>(value);
+}
+std::int64_t wrapAdd(std::int64_t a, std::int64_t b) {
+    return wrap(static_cast<std::uint64_t>(a) + static_cast<std::uint64_t>(b));
+}
+std::int64_t wrapSub(std::int64_t a, std::int64_t b) {
+    return wrap(static_cast<std::uint64_t>(a) - static_cast<std::uint64_t>(b));
+}
+std::int64_t wrapMul(std::int64_t a, std::int64_t b) {
+    return wrap(static_cast<std::uint64_t>(a) * static_cast<std::uint64_t>(b));
 }
 
 std::optional<std::int64_t> number(const std::string& s) {
@@ -180,9 +196,9 @@ Expected<std::vector<MicroOp>> traceTeachingProgram(std::string_view source, std
             const auto y = regs.at(static_cast<std::size_t>(*rt));
             std::int64_t r = 0;
             if (p.op == "add") {
-                r = x + y;
+                r = wrapAdd(x, y);
             } else if (p.op == "sub") {
-                r = x - y;
+                r = wrapSub(x, y);
             } else if (p.op == "and") {
                 r = x & y;
             } else if (p.op == "or") {
@@ -192,7 +208,7 @@ Expected<std::vector<MicroOp>> traceTeachingProgram(std::string_view source, std
             } else if (p.op == "slt") {
                 r = x < y ? 1 : 0;
             } else {
-                r = x * y;
+                r = wrapMul(x, y);
             }
             op.kind = p.op == "mul" ? OpKind::Mul : OpKind::Alu;
             op.dest = *rd;
@@ -214,7 +230,7 @@ Expected<std::vector<MicroOp>> traceTeachingProgram(std::string_view source, std
             op.sources = {*rs};
             if (*rd != 0) {
                 regs.at(static_cast<std::size_t>(*rd)) =
-                    regs.at(static_cast<std::size_t>(*rs)) + *imm;
+                    wrapAdd(regs.at(static_cast<std::size_t>(*rs)), *imm);
             }
         } else if (p.op == "lw" || p.op == "sw") {
             if (auto e = needRegs(2)) {
@@ -226,7 +242,7 @@ Expected<std::vector<MicroOp>> traceTeachingProgram(std::string_view source, std
                 return lineError(p, "use: " + p.op + " rt, offset(rs)");
             }
             const std::int64_t address =
-                regs.at(static_cast<std::size_t>(mem->second)) + mem->first;
+                wrapAdd(regs.at(static_cast<std::size_t>(mem->second)), mem->first);
             op.memoryAddress = static_cast<Address>(address);
             if (p.op == "lw") {
                 op.kind = OpKind::Load;

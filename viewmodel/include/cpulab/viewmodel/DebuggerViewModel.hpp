@@ -129,6 +129,9 @@ class DebuggerViewModel {
 
     /// Runs one classic DEBUG command (R, D, U, T, A, ...). Returns its printed text.
     std::string console(std::string_view line);
+    /// What the console shows before the next line: "-", ":" after "R AX", or an address
+    /// such as "075A:0103 " while assembling with A.
+    [[nodiscard]] std::string consolePrompt() const;
     /// Everything the program printed since it was loaded.
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }
     [[nodiscard]] std::uint64_t instructionsRun() const noexcept { return instructions_; }
