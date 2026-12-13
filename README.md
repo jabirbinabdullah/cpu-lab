@@ -8,7 +8,8 @@ predicts branches, caches memory and runs instructions out of order.
 It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
 sandbox, never directly on the computer.
 
-> Status: Phase 7 of 8 (audit, see [docs/07-audit.md](docs/07-audit.md)). The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
+> Status: Phase 8 of 8 (release, see [docs/08-release.md](docs/08-release.md)), version 0.8.0, a
+> release candidate for 1.0. The Windows app (WinUI 3) has its Debugger, File Inspector,
 > CPU Info and Settings pages, and the animated "Inside the CPU" page: a 5-stage pipeline with
 > stalls, forwarding and flushed wrong-path instructions, out-of-order execution with register
 > renaming and a reorder buffer, branch predictors (not taken, 1-bit, 2-bit), and a small cache
@@ -27,7 +28,11 @@ sandbox, never directly on the computer.
 | `tools/cpulab-debug` | A terminal version of the DEBUG console. |
 | `tests/` | GoogleTest suites, including the acceptance checks from the requirements. |
 | `fuzz/` | Robustness tests that feed broken files and code to every part, and libFuzzer targets. |
-| `docs/06-manual-tests.md` | Step-by-step manual tests for the Windows app, including classroom scenarios. |
+| `docs/06-manual-tests.md` | Step-by-step manual tests for the Windows app, including classroom scenarios and the installer. |
+| `docs/08-release.md` | Set up a Windows PC, build the app, make the installer, install it on lab PCs, release checklist. |
+| `docs/user-guide.md` | The user guide for students and lecturers. |
+| `docs/labs/` | Seven lab sheets for Sistem Mikroprosesor. (The answer key is kept by the lecturer, outside the repository.) |
+| `scripts/package-msix.ps1`, `scripts/Install-CpuLab.ps1` | Build the signed MSIX installer; install it on a lab PC. |
 
 ## Build the Windows app
 
@@ -45,8 +50,17 @@ C++" and "WinUI application development" workloads, CMake 3.25 or newer, and
 2. Open `app\CpuLab.sln` in Visual Studio.
 3. Pick the `x64` platform and press F5.
 
-`CpuLab.exe` runs without installing anything: the Windows App SDK and the engine DLLs are copied
-beside it. To share the app, copy the whole output folder (`app\x64\Release\CpuLab`).
+This development build runs without installing anything: the Windows App SDK and the engine DLLs
+are copied beside `CpuLab.exe`. Do not hand it out; for lab PCs, build the installer:
+
+```powershell
+.\scripts\package-msix.ps1
+```
+
+It makes a signed MSIX package, a classroom certificate, an install script and a source zip in
+`out\release`. Windows installs Microsoft's Windows App SDK runtime separately. Step-by-step
+instructions, from a new PC to installed lab PCs, are in
+[docs/08-release.md](docs/08-release.md).
 
 The app is x64 only for now. It also runs on ARM64 Windows PCs through Windows' x64 emulation; a
 native ARM64 build waits on vcpkg's Unicorn package, which does not build for ARM64 Windows yet.

@@ -86,9 +86,13 @@ These are not fixed in Phase 7. Each has a reason.
    clear-cut. The safest choice is framework-dependent deployment: the signed MSIX installer
    (Phase 8) installs Microsoft's runtime as a separate system package. This is an
    engineering judgement, not legal advice.
+   *Phase 8: done. The MSIX package depends on Microsoft's runtime and does not contain it;
+   see `docs/08-release.md`, part 6.*
 2. **Source must be offered with copies.** Under GPL section 3, anyone who hands out the app
    must also offer its source. While the repository is private, give students the source
    with the app, or make the repository public before the first release.
+   *Phase 8: every release folder now includes `CpuLab-<version>-source.zip`. Making the
+   repository public is still the lecturer's choice.*
 3. **Spectre mitigation is off.** Turning it on needs the Spectre-mitigated libraries in
    Visual Studio. The app runs only the student's own code in a sandbox, so the risk is low.
    It can be turned on in Phase 8 if the lab PCs have those libraries.
@@ -97,6 +101,8 @@ These are not fixed in Phase 7. Each has a reason.
    thread changes how breakpoints and Stop work, so it is left for a later version.
 5. **The Windows build is not verified on a Windows PC yet.** CI on GitHub cannot run while
    the account's Actions budget is used up. The Phase 8 build and the manual tests cover this.
+   *Phase 8: still open. `scripts/package-msix.ps1` builds and checks the installer in one
+   command on the lecturer's PC; CI runs the same script once its budget allows.*
 6. **Requirements not built yet** are listed in `docs/06-manual-tests.md`, section 6.
 
 ## 6. How the checks were run
