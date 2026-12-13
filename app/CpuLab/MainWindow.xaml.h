@@ -19,6 +19,11 @@ struct MainWindow : MainWindowT<MainWindow> {
     void updateCaptionButtons();
     void restoreSize();
     void rememberSize();
+
+    // Tells us when the user turns a Windows contrast theme on or off (Q6).
+    Windows::UI::ViewManagement::AccessibilitySettings accessibility_;
+    Windows::UI::ViewManagement::AccessibilitySettings::HighContrastChanged_revoker
+        contrastRevoker_;
 };
 
 } // namespace winrt::CpuLab::implementation

@@ -8,7 +8,7 @@
 - Memory checks: configure a second tree with `-DCMAKE_BUILD_TYPE=Debug -DCPULAB_SANITIZE=ON`.
 - Robustness: `fuzz/RobustnessTests.cpp` runs every target in `fuzz/Targets.cpp` under ctest; `CPULAB_ROBUSTNESS_ITERATIONS` sets the count (default 300), `CPULAB_ROBUSTNESS_TRACE=1` prints each input. A new screen or parser gets a target there.
 - Coverage: `-DCPULAB_COVERAGE=ON`, then gcovr. Fuzzing: Clang with `-DCPULAB_FUZZ=ON -DCPULAB_BUILD_TESTS=OFF` builds `fuzz_*` libFuzzer binaries.
-- Manual tests for the app: `docs/06-manual-tests.md` (M1 to M30); update it when a page changes.
+- Manual tests for the app: `docs/06-manual-tests.md` (M1 to M35); update it when a page changes.
 - Teaching models (`core/microarch`) keep 64-bit register arithmetic wrapping (`wrapAdd` and friends); signed overflow is undefined behaviour.
 - Format before committing: `git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format -i`. In `app/CpuLab` includes are not sorted: `pch.h` stays first in every .cpp.
 - Layers: `core` (no OS calls) <- `inspect` <- `platform` (OS calls only here) <- `viewmodel` (screen data, no UI code, tested) <- `app/CpuLab` (WinUI 3).
@@ -16,3 +16,8 @@
 - WinUI code: colours come from styles in `App.xaml` (theme resources), never hard-coded; write `Microsoft::UI::Xaml::Visibility` in full inside pages; fire_and_forget handlers start with `get_strong()`. Inside the CPU (`InsideCpuViewModel`) uses the teaching RISC syntax r0..r31 from `core/microarch`; the page only draws what the view model gives it.
 - Unicorn cannot run AVX/AVX2/AVX-512; keep those decode-only and say so in the UI.
 - Every requirement has an ID in `docs/01-requirements.md`; name it in tests and commit messages.
+- Sandbox limits live in `MachineOptions` (`consoleLimit`, `recordByteLimit`, `historyByteLimit`, plus the instruction and time limits). All console output goes through `appendConsole`; never grow a buffer from guest code without a cap. Inspector text runs are cut at `inspect::kMaxStringText`.
+- Slow work in the app (opening a file) runs on a background thread: `co_await resume_background()`, then `co_await` the saved `apartment_context` before touching controls. Guard against a second start while one runs.
+- Files the app writes are saved atomically (temp file, then rename) in `ui::writeFile`.
+- Version number lives in `CMakeLists.txt`, `vcpkg.json`, `app/CpuLab/app.manifest`, `CpuLab.rc` and `SettingsPage.xaml.cpp`; change all five together.
+- Licences: every file starts with an SPDX line. A new shipped dependency goes in `THIRD-PARTY-NOTICES.md`.

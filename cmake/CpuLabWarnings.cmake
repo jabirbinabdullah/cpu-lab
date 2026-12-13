@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Shared compiler warnings for every CPU Lab target.
 function(cpulab_set_warnings target)
   if(MSVC)

@@ -51,10 +51,22 @@ void MainWindow::InitializeComponent() {
             self->updateCaptionButtons();
         }
     });
+    // This event comes on a background thread, so hop back to the window's thread first.
+    contrastRevoker_ =
+        accessibility_.HighContrastChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
+            if (auto self = weak.get()) {
+                self->DispatcherQueue().TryEnqueue([weak] {
+                    if (auto again = weak.get()) {
+                        again->updateCaptionButtons();
+                    }
+                });
+            }
+        });
 
     Closed([weak = get_weak()](auto&&, auto&&) {
         if (auto self = weak.get()) {
             self->rememberSize();
+            self->contrastRevoker_.revoke();
         }
         auto& s = AppState::instance();
         s.themeChanged = nullptr;
@@ -98,6 +110,15 @@ void MainWindow::applyTheme(Theme theme) {
 void MainWindow::updateCaptionButtons() {
     // With our own title bar, the minimise/maximise/close glyphs must match the theme by hand.
     auto bar = AppWindow().TitleBar();
+    if (accessibility_.HighContrast()) {
+        // A contrast theme picks its own colours; ours could make the buttons unreadable.
+        bar.ButtonForegroundColor(nullptr);
+        bar.ButtonHoverForegroundColor(nullptr);
+        bar.ButtonPressedForegroundColor(nullptr);
+        bar.ButtonBackgroundColor(nullptr);
+        bar.ButtonInactiveBackgroundColor(nullptr);
+        return;
+    }
     const bool dark = RootGrid().ActualTheme() == ElementTheme::Dark;
     const auto foreground = dark ? Microsoft::UI::Colors::White() : Microsoft::UI::Colors::Black();
     bar.ButtonForegroundColor(foreground);

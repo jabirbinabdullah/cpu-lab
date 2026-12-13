@@ -101,6 +101,7 @@ class InspectorViewModel {
     std::vector<SectionRow> sections_;
     std::vector<HeaderRow> headers_;
     std::vector<std::string> problems_;
+    std::vector<double> entropy_; ///< worked out once in open(), which may run off the UI thread
 };
 
 } // namespace cpulab::viewmodel

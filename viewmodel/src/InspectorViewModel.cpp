@@ -31,6 +31,7 @@ void InspectorViewModel::open(std::string fileName, std::vector<std::uint8_t> by
     problems_.clear();
 
     const inspect::FileView file(bytes_);
+    entropy_ = inspect::blockEntropy(file);
     const unsigned digits = offsetDigits(bytes_.size());
     const auto total = static_cast<double>(std::max<std::size_t>(bytes_.size(), 1));
 
@@ -164,7 +165,7 @@ std::vector<HexRow> InspectorViewModel::hexRows(std::uint64_t offset, std::size_
 }
 
 std::vector<double> InspectorViewModel::entropy() const {
-    return inspect::blockEntropy(inspect::FileView(bytes_));
+    return entropy_;
 }
 
 } // namespace cpulab::viewmodel

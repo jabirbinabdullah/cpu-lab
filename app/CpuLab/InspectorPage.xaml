@@ -11,6 +11,11 @@
     NavigationCacheMode="Required"
     AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop" Background="Transparent">
 
+    <!-- Ctrl+F jumps to the Search tab, as in most Windows apps (Q6). -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindShortcut" />
+    </Page.KeyboardAccelerators>
+
     <Grid Padding="16,8,16,12" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -141,7 +146,8 @@
                                       AutomationProperties.Name="File bytes" />
                         </Grid>
                     </TabViewItem>
-                    <TabViewItem Header="Search" IsClosable="False">
+                    <TabViewItem x:Name="SearchTab" Header="Search" IsClosable="False"
+                                 ToolTipService.ToolTip="Search the file (Ctrl+F)">
                         <Grid Padding="8" RowSpacing="6">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

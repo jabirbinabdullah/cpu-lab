@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 find_package(GTest CONFIG REQUIRED)
 include(GoogleTest)
 

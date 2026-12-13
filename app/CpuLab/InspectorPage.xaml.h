@@ -31,9 +31,14 @@ struct InspectorPage : InspectorPageT<InspectorPage> {
     void OnSearch(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnSearchKeyDown(IInspectable const&,
                          Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);
+    void
+    OnFindShortcut(Microsoft::UI::Xaml::Input::KeyboardAccelerator const&,
+                   Microsoft::UI::Xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
 
   private:
-    void openPath(std::filesystem::path const& path);
+    /// Reads and examines the file on a background thread, so a large file never freezes the
+    /// window (Windows App SDK guidance: keep the UI thread free).
+    fire_and_forget openPath(std::filesystem::path path);
     void drawAll();
     void drawSummary();
     void drawLayout();
@@ -43,6 +48,7 @@ struct InspectorPage : InspectorPageT<InspectorPage> {
     void drawEmbedded();
     void drawStrings();
     void showBytesAt(std::uint64_t offset, bool switchTab);
+    bool opening_ = false;
     void showTypedOffset();
     void search();
     void showProblem(wchar_t const* title, winrt::hstring const& message);

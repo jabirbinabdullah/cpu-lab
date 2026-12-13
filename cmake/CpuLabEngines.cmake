@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Finds the three open-source engines CPU Lab is built on.
 # Works with vcpkg (CMAKE_TOOLCHAIN_FILE) and with a plain install prefix
 # (CMAKE_PREFIX_PATH), for example one made by scripts/build-deps-linux.sh.

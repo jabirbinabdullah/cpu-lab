@@ -26,26 +26,38 @@ std::vector<FoundString> findStrings(const FileView& file, std::size_t minLength
             continue;
         }
         if (i - start >= minLength) {
-            out.push_back({start, i - start, TextEncoding::Ascii,
-                           std::string(bytes.begin() + static_cast<std::ptrdiff_t>(start),
-                                       bytes.begin() + static_cast<std::ptrdiff_t>(i))});
+            const std::size_t shown = std::min(i - start, kMaxStringText);
+            std::string text(bytes.begin() + static_cast<std::ptrdiff_t>(start),
+                             bytes.begin() + static_cast<std::ptrdiff_t>(start + shown));
+            if (shown < i - start) {
+                text += "...";
+            }
+            out.push_back({start, i - start, TextEncoding::Ascii, std::move(text)});
         }
         start = i + 1;
     }
     // UTF-16 little-endian (Windows text): a printable byte followed by a zero byte.
     for (std::size_t parity = 0; parity < 2; ++parity) {
         std::size_t runStart = parity;
+        std::size_t runLength = 0; // characters in the run, which may be more than text keeps
         std::string text;
-        for (std::size_t i = parity; i + 1 <= bytes.size() && out.size() < maxResults; i += 2) {
+        for (std::size_t i = parity; i <= bytes.size() && out.size() < maxResults; i += 2) {
             const bool ok = i + 1 < bytes.size() && printable(bytes[i]) && bytes[i + 1] == 0;
             if (ok) {
-                text.push_back(static_cast<char>(bytes[i]));
+                if (runLength < kMaxStringText) {
+                    text.push_back(static_cast<char>(bytes[i]));
+                }
+                ++runLength;
                 continue;
             }
-            if (text.size() >= minLength) {
-                out.push_back({runStart, text.size() * 2, TextEncoding::Utf16Le, text});
+            if (runLength >= minLength) {
+                if (runLength > kMaxStringText) {
+                    text += "...";
+                }
+                out.push_back({runStart, runLength * 2, TextEncoding::Utf16Le, text});
             }
             text.clear();
+            runLength = 0;
             runStart = i + 2;
         }
     }

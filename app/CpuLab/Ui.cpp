@@ -149,14 +149,31 @@ std::optional<std::vector<std::uint8_t>> readFile(std::filesystem::path const& p
 }
 
 bool writeFile(std::filesystem::path const& path, std::string_view bytes, std::string& error) {
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        error = "The file could not be created. The folder may be read-only.";
-        return false;
+    // Write to a temporary file next to the target, then replace the target in one step, so a
+    // full disk or a crash halfway through never leaves the student's program half saved.
+    auto temp = path;
+    temp += L".cpulab-saving";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            error = "The file could not be created. The folder may be read-only.";
+            return false;
+        }
+        out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        if (!out.flush()) {
+            out.close();
+            std::error_code ignored;
+            std::filesystem::remove(temp, ignored);
+            error = "The file could not be written. The disk may be full.";
+            return false;
+        }
     }
-    out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    if (!out) {
-        error = "The file could not be written. The disk may be full.";
+    std::error_code ec;
+    std::filesystem::rename(temp, path, ec); // replaces an existing file (MoveFileExW)
+    if (ec) {
+        std::error_code ignored;
+        std::filesystem::remove(temp, ignored);
+        error = "The file could not be saved: " + ec.message();
         return false;
     }
     return true;

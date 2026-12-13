@@ -8,7 +8,7 @@ predicts branches, caches memory and runs instructions out of order.
 It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
 sandbox, never directly on the computer.
 
-> Status: Phase 6 of 8 (testing). The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
+> Status: Phase 7 of 8 (audit, see [docs/07-audit.md](docs/07-audit.md)). The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
 > CPU Info and Settings pages, and the animated "Inside the CPU" page: a 5-stage pipeline with
 > stalls, forwarding and flushed wrong-path instructions, out-of-order execution with register
 > renaming and a reorder buffer, branch predictors (not taken, 1-bit, 2-bit), and a small cache

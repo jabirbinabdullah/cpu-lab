@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # The data behind each screen. Portable C++ with no Windows code, so it is tested everywhere;
 # the WinUI 3 app only draws what these classes hold.
 add_library(cpulab_viewmodel

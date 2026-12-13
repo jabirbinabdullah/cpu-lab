@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 add_library(cpulab_core
   src/Assembler.cpp
   src/DebugConsole.cpp

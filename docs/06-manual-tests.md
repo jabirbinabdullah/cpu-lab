@@ -1,4 +1,4 @@
-# CPU Lab: Manual Tests (Phase 6)
+# CPU Lab: Manual Tests (Phases 6 and 7)
 
 These steps check the Windows app by hand, on a real Windows 10 or 11 PC. The automated tests
 (`ctest`) already check the engines, the file reader and every page's data. These manual steps
@@ -71,6 +71,11 @@ hits). The page takes at most 64 reads, so either way works; the automated tests
 | M28 | Q3 | **Lab PC without admin rights or internet.** Copy the app folder to a student account, unplug the network, and start CPU Lab. | It starts and every page works. | |
 | M29 | Q1 | **Older lab PC.** Start CPU Lab on Windows 10 version 1809 or newer. | It starts and every page works. | |
 | M30 | Q5 | **Speed.** In the Debugger, hold F10 for a few seconds. | Every panel keeps up (each step under 50 ms; no visible lag). | |
+| M31 | Q5, Q2 | **Large file.** In the File Inspector, open a file of about 100 MB (for example a game or installer). While it opens, move the window and click Debugger. | The window keeps responding and shows "Opening...". The file appears after a few seconds. | |
+| M32 | Q6 | **Find shortcut.** Open a file in the File Inspector and press Ctrl+F. | The Search tab opens and the search box has focus. | |
+| M33 | Q6 | **Title bar in high contrast.** Turn on a Windows contrast theme while CPU Lab is open, then turn it off again. | The minimise, maximise and close buttons stay visible in both. | |
+| M34 | Q4, S3 | **Runaway program.** In the Debugger, assemble a loop that prints with INT 21h AH=02 forever and press F5. | It stops with "the program printed more than 1024 KB of text". The app keeps working. | |
+| M35 | Q9 | **Licence files.** Look in the folder that holds CpuLab.exe, then open Settings, About. | LICENSE and THIRD-PARTY-NOTICES.md are there, and About names them. | |
 
 ## 6. Requirements not built yet
 
