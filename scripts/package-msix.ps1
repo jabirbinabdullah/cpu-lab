@@ -111,7 +111,10 @@ $sln = Join-Path $repo 'app\CpuLab.sln'
 Run 'Restore' { & $msbuild $sln -t:Restore -p:RestorePackagesConfig=true -v:minimal }
 
 Step "Building and packaging CPU Lab $short"
-$props = @('-p:Configuration=Release', '-p:Platform=x64', '-p:CpuLabPackage=true')
+# AppxPackageDir is passed here as well as in CpuLab.vcxproj, because the Windows App SDK's own
+# build files reset it to the output folder; a command-line value always wins.
+$props = @('-p:Configuration=Release', '-p:Platform=x64', '-p:CpuLabPackage=true',
+    "-p:AppxPackageDir=$msixDir/")  # "/" not "\": a "\" before a closing quote breaks paths with spaces
 if ($thumb) { $props += "-p:PackageCertificateThumbprint=$thumb" }
 Run 'Build' { & $msbuild $sln -t:Rebuild -m -v:minimal @props }
 
