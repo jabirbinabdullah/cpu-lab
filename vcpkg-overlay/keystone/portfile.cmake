@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Based on the keystone port in Microsoft vcpkg (MIT licence), with CPU Lab's patches added.
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO keystone-engine/keystone

@@ -21,6 +21,10 @@ struct FoundString {
     std::string text; ///< UTF-16 text is shown as ASCII (only ASCII-range text is found)
 };
 
+/// Longest text kept for one found string; a longer run ends in "..." (byteLength stays exact),
+/// so a file that is one huge run of letters cannot fill memory or freeze the list.
+inline constexpr std::size_t kMaxStringText = 1024;
+
 /// Runs of printable characters at least `minLength` long, in ASCII and UTF-16LE.
 [[nodiscard]] std::vector<FoundString> findStrings(const FileView& file, std::size_t minLength = 4,
                                                    std::size_t maxResults = 100'000);

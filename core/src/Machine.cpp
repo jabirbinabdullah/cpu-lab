@@ -8,6 +8,7 @@
 #include <deque>
 #include <limits>
 #include <set>
+#include <string_view>
 #include <unicorn/unicorn.h>
 
 namespace cpulab {
@@ -126,6 +127,7 @@ struct Machine::Impl {
         StepRecord record;
         bool exitedBefore = false;
         int exitCodeBefore = 0;
+        std::size_t bytes = 0; ///< estimated memory this entry uses
     };
     std::deque<HistoryEntry> history;
     std::set<Address> breakpoints;
@@ -136,6 +138,9 @@ struct Machine::Impl {
 
     // State for the run in progress.
     StepRecord* current = nullptr;
+    std::size_t currentBytes = 0;
+    std::size_t historyBytes = 0;
+    bool outputLimitHit = false;
     std::uint64_t executed = 0;
     Address startPc = 0;
     bool stoppedAtBreakpoint = false;
@@ -228,6 +233,7 @@ struct Machine::Impl {
             break;
         }
         history.clear();
+        historyBytes = 0;
         exited = false;
         exitCode = 0;
     }
@@ -239,6 +245,20 @@ struct Machine::Impl {
         uc_mem_write(uc, MemoryLayout::linear(MemoryLayout::kDosSegment, 0), int20, 2);
         const std::uint8_t zero[2] = {0, 0};
         uc_mem_write(uc, MemoryLayout::linear(MemoryLayout::kDosSegment, 0xFFFE), zero, 2);
+    }
+
+    /// Estimated memory one recorded write uses (the struct, two byte copies, allocator overhead).
+    static std::size_t changeCost(std::size_t size) { return sizeof(MemoryChange) + 2 * size + 32; }
+
+    /// Adds program output, up to options.consoleLimit; then stops the program (S3).
+    void appendConsole(std::string_view text) {
+        const std::size_t room =
+            console.size() < options.consoleLimit ? options.consoleLimit - console.size() : 0;
+        console.append(text.substr(0, room));
+        if (text.size() > room && !outputLimitHit) {
+            outputLimitHit = true;
+            uc_emu_stop(uc);
+        }
     }
 
     void finish(int code) {
@@ -267,25 +287,27 @@ struct Machine::Impl {
             return;
         }
         if (number != 0x21) {
-            console += "[INT " + toHex(number, 2) + "h is not available in the sandbox]\n";
+            appendConsole("[INT " + toHex(number, 2) + "h is not available in the sandbox]\n");
             return;
         }
         const auto ax = readReg(UC_X86_REG_AX);
         const auto ah = static_cast<unsigned>((ax >> 8U) & 0xFFU);
         switch (ah) {
         case 0x02:
-            console.push_back(static_cast<char>(readReg(UC_X86_REG_DX) & 0xFFU));
+            appendConsole(std::string(1, static_cast<char>(readReg(UC_X86_REG_DX) & 0xFFU)));
             break;
         case 0x09: {
             const auto ds = static_cast<std::uint16_t>(readReg(UC_X86_REG_DS));
             auto dx = static_cast<std::uint16_t>(readReg(UC_X86_REG_DX));
+            std::string text;
             for (int i = 0; i < 0x10000; ++i, ++dx) {
                 char c = 0;
                 if (uc_mem_read(uc, MemoryLayout::linear(ds, dx), &c, 1) != UC_ERR_OK || c == '$') {
                     break;
                 }
-                console.push_back(c);
+                text.push_back(c);
             }
+            appendConsole(text);
             break;
         }
         case 0x30:
@@ -295,8 +317,8 @@ struct Machine::Impl {
             finish(static_cast<int>(ax & 0xFFU));
             break;
         default:
-            console +=
-                "[INT 21h function AH=" + toHex(ah, 2) + "h is not available in the sandbox]\n";
+            appendConsole("[INT 21h function AH=" + toHex(ah, 2) +
+                          "h is not available in the sandbox]\n");
             break;
         }
     }
@@ -307,11 +329,11 @@ struct Machine::Impl {
         if (number == exitNr) {
             finish(static_cast<int>(a0 & 0xFFU));
         } else if (number == writeNr && (a0 == 1 || a0 == 2)) {
-            console += readString(a1, a2);
+            appendConsole(readString(a1, a2));
             writeReg(resultReg, a2);
         } else {
-            console +=
-                "[system call " + std::to_string(number) + " is not available in the sandbox]\n";
+            appendConsole("[system call " + std::to_string(number) +
+                          " is not available in the sandbox]\n");
         }
     }
 
@@ -365,9 +387,19 @@ struct Machine::Impl {
     static bool onMemWrite(uc_engine* uc, uc_mem_type /*type*/, std::uint64_t address, int size,
                            std::int64_t value, void* user) {
         auto* self = static_cast<Impl*>(user);
-        if (self->current == nullptr || size <= 0) {
+        if (self->current == nullptr || size <= 0 || !self->current->undoable) {
             return true;
         }
+        const std::size_t cost = changeCost(static_cast<std::size_t>(size));
+        if (self->currentBytes + cost > self->options.recordByteLimit) {
+            // Too much to keep for undo: drop this record's changes instead of using
+            // unbounded memory. Earlier history is cleared after the run, since undo
+            // could no longer step back past this point.
+            self->current->undoable = false;
+            std::vector<MemoryChange>().swap(self->current->memory);
+            return true;
+        }
+        self->currentBytes += cost;
         MemoryChange change;
         change.address = address;
         change.before.resize(static_cast<std::size_t>(size));
@@ -400,6 +432,8 @@ struct Machine::Impl {
         const bool exitedBefore = exited;
         const int exitCodeBefore = exitCode;
         current = &record;
+        currentBytes = 0;
+        outputLimitHit = false;
         executed = 0;
         stoppedAtBreakpoint = false;
         const uc_err err = uc_emu_start(uc, beginAddress(), kNoUntil, 0, count);
@@ -412,9 +446,17 @@ struct Machine::Impl {
                 record.registers.push_back({table[i].name, before[i], after[i]});
             }
         }
-        if (!record.registers.empty() || !record.memory.empty() || exited != exitedBefore) {
-            history.push_back({record, exitedBefore, exitCodeBefore});
-            while (history.size() > options.historyLimit) {
+        if (!record.undoable) {
+            history.clear();
+            historyBytes = 0;
+        } else if (!record.registers.empty() || !record.memory.empty() || exited != exitedBefore) {
+            const std::size_t bytes = currentBytes + sizeof(HistoryEntry) +
+                                      record.registers.size() * sizeof(RegisterChange);
+            history.push_back({record, exitedBefore, exitCodeBefore, bytes});
+            historyBytes += bytes;
+            while (history.size() > 1 && (history.size() > options.historyLimit ||
+                                          historyBytes > options.historyByteLimit)) {
+                historyBytes -= history.front().bytes;
                 history.pop_front();
             }
         }
@@ -606,6 +648,11 @@ RunResult Machine::run(std::uint64_t limit) {
         result.reason = StopReason::Fault;
         result.message =
             std::string("The CPU stopped at ") + toHex(impl_->pc(), 8) + ": " + uc_strerror(err);
+    } else if (impl_->outputLimitHit) {
+        result.reason = StopReason::Limit;
+        result.message = "Stopped: the program printed more than " +
+                         std::to_string(impl_->options.consoleLimit / 1024) +
+                         " KB of text, the sandbox's limit.";
     } else if (impl_->stoppedAtBreakpoint) {
         result.reason = StopReason::Breakpoint;
         result.message = "Stopped at breakpoint " + toHex(impl_->pc(), 8) + ".";
@@ -619,6 +666,11 @@ RunResult Machine::run(std::uint64_t limit) {
     } else {
         result.reason = StopReason::Completed;
     }
+    if (!record.undoable) {
+        result.message += std::string(result.message.empty() ? "" : " ") +
+                          "This run changed too much memory to keep for Back, so Back cannot go "
+                          "before this point.";
+    }
     return result;
 }
 
@@ -628,6 +680,7 @@ bool Machine::undo() {
     }
     const auto entry = std::move(impl_->history.back());
     impl_->history.pop_back();
+    impl_->historyBytes -= entry.bytes;
     const auto& rec = entry.record;
     for (auto it = rec.memory.rbegin(); it != rec.memory.rend(); ++it) {
         uc_mem_write(impl_->uc, it->address, it->before.data(), it->before.size());

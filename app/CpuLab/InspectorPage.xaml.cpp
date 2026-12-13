@@ -96,15 +96,36 @@ fire_and_forget InspectorPage::OnDrop(IInspectable const&, DragEventArgs const& 
     openPath(std::filesystem::path{std::wstring{file.Path()}});
 }
 
-void InspectorPage::openPath(std::filesystem::path const& path) {
-    std::string error;
-    auto bytes = ui::readFile(path, error);
-    if (!bytes) {
-        showProblem(L"The file could not be opened", ui::wide(error));
-        return;
+fire_and_forget InspectorPage::openPath(std::filesystem::path path) {
+    auto strong = get_strong();
+    if (opening_) {
+        co_return; // one file at a time
     }
-    const auto name = ui::narrow(hstring{path.filename().wstring()});
-    AppState::instance().inspector().open(name, std::move(*bytes));
+    opening_ = true;
+    FileNameText().Text(L"Opening " + hstring{path.filename().wstring()} + L"...");
+
+    apartment_context uiThread;
+    co_await resume_background();
+    std::string error;
+    std::optional<cpulab::viewmodel::InspectorViewModel> loaded;
+    try {
+        if (auto bytes = ui::readFile(path, error)) {
+            loaded.emplace();
+            loaded->open(ui::narrow(hstring{path.filename().wstring()}), std::move(*bytes));
+        }
+    } catch (std::exception const&) {
+        loaded.reset();
+        error = "There is not enough memory to open this file.";
+    }
+    co_await uiThread;
+
+    opening_ = false;
+    if (!loaded) {
+        drawAll();
+        showProblem(L"The file could not be opened", ui::wide(error));
+        co_return;
+    }
+    AppState::instance().inspector() = std::move(*loaded);
     hexStart_ = 0;
     StringFilter().Text(L"");
     SearchResults().Items().Clear();
@@ -399,6 +420,14 @@ void InspectorPage::OnHexNext(IInspectable const&, RoutedEventArgs const&) {
 
 void InspectorPage::OnSearch(IInspectable const&, RoutedEventArgs const&) {
     search();
+}
+
+void InspectorPage::OnFindShortcut(Input::KeyboardAccelerator const&,
+                                   Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+    args.Handled(true);
+    InspectorTabs().SelectedItem(SearchTab());
+    SearchBox().Focus(FocusState::Keyboard);
+    SearchBox().SelectAll();
 }
 
 void InspectorPage::OnSearchKeyDown(IInspectable const&, Input::KeyRoutedEventArgs const& args) {

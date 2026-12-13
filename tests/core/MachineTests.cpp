@@ -7,12 +7,13 @@
 namespace cpulab {
 namespace {
 
-std::unique_ptr<Machine> loaded(Mode mode, std::string_view source, AssembleOptions opt = {}) {
+std::unique_ptr<Machine> loaded(Mode mode, std::string_view source, AssembleOptions opt = {},
+                                MachineOptions machineOptions = {}) {
     Assembler as(mode, opt);
     const Address base = mode == Mode::X86_16 ? 0x100 : MemoryLayout::kFlatCode;
     auto code = as.assemble(source, base);
     EXPECT_TRUE(code.ok()) << (code.ok() ? "" : code.error());
-    auto m = Machine::create(mode);
+    auto m = Machine::create(mode, machineOptions);
     EXPECT_TRUE(m.ok());
     auto machine = std::move(m).value();
     EXPECT_TRUE(machine->loadProgram(code.ok() ? *code : Bytes{}));
@@ -150,6 +151,62 @@ TEST(Machine, SetRegisterRejectsUnknownAndOversized) {
 }
 
 // Probe: which modern x86 extensions the sandbox can actually execute (not just decode).
+// Phase 7 audit (S3, Q4): a hostile program must not be able to use up the computer's memory.
+TEST(MachineLimits, ProgramThatPrintsForeverIsStopped) {
+    MachineOptions options;
+    options.consoleLimit = 1000;
+    auto m =
+        loaded(Mode::Arm64,
+               "mov x1, #0x100000; mov x2, #300; mov x8, #64; loop: mov x0, #1; svc #0; b loop", {},
+               options);
+    const auto result = m->run();
+    EXPECT_EQ(result.reason, StopReason::Limit);
+    EXPECT_NE(result.message.find("printed more than"), std::string::npos) << result.message;
+    EXPECT_EQ(m->takeConsoleOutput().size(), 1000U);
+    // The limit counts again from zero once the output has been shown.
+    EXPECT_EQ(m->run().reason, StopReason::Limit);
+}
+
+TEST(MachineLimits, DosPrintLoopIsStoppedToo) {
+    MachineOptions options;
+    options.consoleLimit = 100;
+    auto m =
+        loaded(Mode::X86_16, "again: mov dl, 0x41; mov ah, 2; int 0x21; jmp again", {}, options);
+    EXPECT_EQ(m->run().reason, StopReason::Limit);
+    EXPECT_EQ(m->takeConsoleOutput(), std::string(100, 'A'));
+}
+
+TEST(MachineLimits, RunThatChangesTooMuchMemoryCannotBeUndone) {
+    MachineOptions options;
+    options.recordByteLimit = 10'000;
+    auto m =
+        loaded(Mode::X86_64, "nop; mov rdi, 0x200000; mov rcx, 5000; rep stosb; nop", {}, options);
+    ASSERT_TRUE(m->step().ok()); // the nop: one small step that can be undone
+    EXPECT_EQ(m->historySize(), 1U);
+    const auto result = m->run();
+    EXPECT_NE(result.message.find("too much memory"), std::string::npos) << result.message;
+    EXPECT_EQ(m->historySize(), 0U);
+    EXPECT_FALSE(m->undo());
+    // The memory itself was still written.
+    const auto bytes = m->readMemory(0x200000 + 4999, 1);
+    ASSERT_TRUE(bytes.ok());
+    EXPECT_EQ((*bytes)[0], 0);
+}
+
+TEST(MachineLimits, HistoryDropsOldestStepsWhenItGrowsTooBig) {
+    MachineOptions options;
+    options.historyByteLimit = 4'000;
+    auto m = loaded(Mode::X86_16, "again: mov [0x200], ax; inc ax; jmp again", {}, options);
+    for (int i = 0; i < 300; ++i) {
+        ASSERT_TRUE(m->step().ok());
+    }
+    EXPECT_GT(m->historySize(), 1U);
+    EXPECT_LT(m->historySize(), 300U);
+    while (m->undo()) {
+    }
+    EXPECT_EQ(m->historySize(), 0U);
+}
+
 TEST(MachineProbe, ModernX86Extensions) {
     struct Probe {
         const char* name;

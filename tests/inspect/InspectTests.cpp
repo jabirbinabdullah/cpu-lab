@@ -177,6 +177,40 @@ TEST(Strings, FindsAsciiAndWindowsText) {
     EXPECT_EQ(found[1].encoding, TextEncoding::Utf16Le);
 }
 
+TEST(Strings, VeryLongRunsAreShortenedButKeepTheirLength) {
+    // Phase 7 audit (S3): a file that is one huge run of letters must not fill memory.
+    samples::Bytes ascii(100'000, 'A');
+    const auto a = findStrings(FileView(ascii));
+    ASSERT_EQ(a.size(), 1U);
+    EXPECT_EQ(a[0].byteLength, 100'000U);
+    EXPECT_EQ(a[0].text.size(), kMaxStringText + 3);
+    EXPECT_EQ(a[0].text.substr(kMaxStringText), "...");
+    samples::Bytes utf16;
+    for (int i = 0; i < 5000; ++i) {
+        utf16.push_back('B');
+        utf16.push_back(0);
+    }
+    const auto u = findStrings(FileView(utf16));
+    ASSERT_FALSE(u.empty());
+    const auto& wide = u.back();
+    EXPECT_EQ(wide.encoding, TextEncoding::Utf16Le);
+    EXPECT_EQ(wide.byteLength, 10'000U);
+    EXPECT_EQ(wide.text.size(), kMaxStringText + 3);
+}
+
+TEST(Strings, Utf16TextAtTheVeryEndOfTheFileIsFound) {
+    // Phase 7 audit: the last UTF-16 run was dropped when the file ended right after it.
+    samples::Bytes bytes(16, 0xFF);
+    for (const char c : std::string_view("Setup")) {
+        bytes.push_back(static_cast<std::uint8_t>(c));
+        bytes.push_back(0);
+    }
+    const auto found = findStrings(FileView(bytes));
+    ASSERT_EQ(found.size(), 1U);
+    EXPECT_EQ(found[0].text, "Setup");
+    EXPECT_EQ(found[0].offset, 16U);
+}
+
 TEST(Search, WildcardPatternAndText) {
     const auto pe = samples::minimalPe64();
     auto pattern = parsePattern("50 45 ?? 00");

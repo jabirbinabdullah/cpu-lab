@@ -98,6 +98,8 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- Control Flow Guard: Windows stops the app if an attacker redirects a call (Q4). -->
+      <ControlFlowGuard>Guard</ControlFlowGuard>
     </ClCompile>
     <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
@@ -207,6 +209,12 @@
   <!-- The engines are DLLs: copy them beside CpuLab.exe. -->
   <ItemGroup>
     <CopyFileToFolders Include="$(CpuLabDeps)bin\*.dll">
+      <DestinationFolders>$(OutDir)</DestinationFolders>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <!-- The GPL asks that the licence travels with the program, and the engines ask for their notices (Q9). -->
+  <ItemGroup>
+    <CopyFileToFolders Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md">
       <DestinationFolders>$(OutDir)</DestinationFolders>
     </CopyFileToFolders>
   </ItemGroup>

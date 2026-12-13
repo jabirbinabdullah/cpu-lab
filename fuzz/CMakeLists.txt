@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Robustness targets (see Targets.hpp). The ctest version always builds with the tests; the
 # libFuzzer executables need Clang and -DCPULAB_FUZZ=ON.
 add_library(cpulab_fuzz_targets STATIC Targets.cpp)

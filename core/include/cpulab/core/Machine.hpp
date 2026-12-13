@@ -34,6 +34,8 @@ struct StepRecord {
     std::uint64_t instructions = 0;
     std::vector<RegisterChange> registers;
     std::vector<MemoryChange> memory;
+    /// False when the step changed more memory than the sandbox keeps for undo (S3).
+    bool undoable = true;
 };
 
 enum class StopReason { Completed, Breakpoint, Limit, Exited, Fault };
@@ -48,6 +50,12 @@ struct MachineOptions {
     /// Run stops after this many instructions, so a runaway loop cannot hang the app (S3).
     std::uint64_t defaultRunLimit = 1'000'000;
     std::size_t historyLimit = 10'000;
+    /// Most text a program may print before it is stopped (S3: no runaway memory use).
+    std::size_t consoleLimit = 1U << 20U;
+    /// Most memory the undo history of one step or run may use; a bigger run cannot be undone.
+    std::size_t recordByteLimit = 32U << 20U;
+    /// Most memory the whole undo history may use; the oldest steps are dropped first.
+    std::size_t historyByteLimit = 64U << 20U;
 };
 
 /// Fixed memory layout. x86-16 uses the 1 MB real-mode space; other modes use a flat area.

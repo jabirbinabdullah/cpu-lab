@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # cpulab-debug: the classic DEBUG command line in a terminal, handy for testing the core
 # without the Windows app.
 add_executable(cpulab-debug cpulab_debug.cpp)
