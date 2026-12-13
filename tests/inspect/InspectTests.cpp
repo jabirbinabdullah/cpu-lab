@@ -79,6 +79,51 @@ TEST(Executable, ElfEntryPointMapsToFileOffset) {
     EXPECT_EQ(info->entryFileOffset, 0x78U);
 }
 
+TEST(Executable, NamesEveryKnownMachineAndSubsystem) {
+    struct Name {
+        std::uint16_t code;
+        const char* text;
+    };
+    for (const auto& [code, text] :
+         {Name{0x014C, "x86 (32-bit)"}, Name{0x8664, "x86-64"}, Name{0xAA64, "ARM64"},
+          Name{0xA641, "ARM64EC"}, Name{0x01C0, "ARM"}, Name{0x01C4, "ARM Thumb-2"},
+          Name{0x0200, "Itanium"}, Name{0x1234, "unknown (1234h)"}}) {
+        auto bytes = samples::minimalPe64();
+        samples::put16(bytes, 0x84, code);
+        const auto info = parseExecutable(FileView(bytes));
+        ASSERT_TRUE(info.has_value());
+        EXPECT_EQ(info->machine, text);
+    }
+    for (const auto& [code, text] :
+         {Name{1, "Native (driver)"}, Name{2, "Windows GUI"}, Name{3, "Windows console"},
+          Name{9, "Windows CE"}, Name{10, "EFI application"}, Name{14, "Xbox"},
+          Name{16, "Windows boot application"}, Name{99, "other (99)"}}) {
+        auto bytes = samples::minimalPe64();
+        samples::put16(bytes, 0x84 + 20 + 68, code);
+        const auto info = parseExecutable(FileView(bytes));
+        ASSERT_TRUE(info.has_value());
+        EXPECT_EQ(info->subsystem, text);
+    }
+    for (const auto& [code, text] :
+         {Name{0x03, "x86 (32-bit)"}, Name{0x3E, "x86-64"}, Name{0x28, "ARM"},
+          Name{0xB7, "ARM64 (AArch64)"}, Name{0xF3, "RISC-V"}, Name{0x08, "MIPS"}}) {
+        auto bytes = samples::minimalElf64();
+        samples::put16(bytes, 18, code);
+        const auto info = parseExecutable(FileView(bytes));
+        ASSERT_TRUE(info.has_value());
+        EXPECT_EQ(info->machine, text);
+    }
+    for (const auto& [code, text] : {Name{1, "Relocatable object (.o)"},
+                                     Name{3, "Shared library or position-independent executable"},
+                                     Name{4, "Core dump"}, Name{7, "other (7)"}}) {
+        auto bytes = samples::minimalElf64();
+        samples::put16(bytes, 16, code);
+        const auto info = parseExecutable(FileView(bytes));
+        ASSERT_TRUE(info.has_value());
+        EXPECT_EQ(info->subsystem, text);
+    }
+}
+
 TEST(Executable, TruncatedPeReportsDamageInsteadOfCrashing) {
     auto bytes = samples::minimalPe64();
     bytes.resize(0x500);

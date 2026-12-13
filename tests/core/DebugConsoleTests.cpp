@@ -45,7 +45,23 @@ TEST_F(DebugConsoleTest, RegisterShowAndChange) {
               "AX=0000  BX=0000  CX=0000  DX=0000  SP=FFFE  BP=0000  SI=0000  DI=0000");
     EXPECT_EQ(console->execute("r ax 00ff"), "");
     EXPECT_EQ(console->execute("r ax"), "AX 00FF\n");
+    EXPECT_EQ(console->execute(""), "") << "an empty line keeps the value";
     EXPECT_NE(console->execute("r zz").find("^ Error"), std::string::npos);
+}
+
+// A9, found in Phase 6 manual-test review: old lab sheets type R AX, then the value on the next
+// line after DEBUG's ":" prompt.
+TEST_F(DebugConsoleTest, RegisterValueOnTheNextLineLikeDebug) {
+    EXPECT_EQ(console->execute("r bx"), "BX 0000\n");
+    EXPECT_EQ(console->prompt(), ":");
+    EXPECT_EQ(console->execute("ffff"), "");
+    EXPECT_EQ(console->prompt(), "-");
+    EXPECT_EQ(console->execute("r bx"), "BX FFFF\n");
+    EXPECT_EQ(console->execute(""), "");
+    EXPECT_EQ(console->execute("r bx"), "BX FFFF\n");
+    EXPECT_NE(console->execute("xyz").find("^ Error"), std::string::npos)
+        << "a bad value is an error, not a command";
+    EXPECT_EQ(console->prompt(), "-");
 }
 
 TEST_F(DebugConsoleTest, EnterDumpFillSearchCompareMove) {

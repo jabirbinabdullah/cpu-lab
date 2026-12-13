@@ -200,6 +200,12 @@ TEST(DebuggerViewModel, ClassicConsoleWorks) {
     const auto out = vm->console("r");
     EXPECT_NE(out.find("AX=0000"), std::string::npos) << out;
     EXPECT_NE(vm->console("zz").find("Error"), std::string::npos);
+    EXPECT_EQ(vm->consolePrompt(), "-");
+    (void)vm->console("r ax");
+    EXPECT_EQ(vm->consolePrompt(), ":") << "DEBUG asks for the new value on the next line";
+    (void)vm->console("");
+    (void)vm->console("a 100");
+    EXPECT_EQ(vm->consolePrompt(), "075A:0100 ");
 }
 
 TEST(Format, WritesNumbersLikeDebug) {

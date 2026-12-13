@@ -8,7 +8,7 @@ predicts branches, caches memory and runs instructions out of order.
 It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
 sandbox, never directly on the computer.
 
-> Status: Phase 5 of 8. The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
+> Status: Phase 6 of 8 (testing). The Windows app (WinUI 3) has its dashboard, Debugger, File Inspector,
 > CPU Info and Settings pages, and the animated "Inside the CPU" page: a 5-stage pipeline with
 > stalls, forwarding and flushed wrong-path instructions, out-of-order execution with register
 > renaming and a reorder buffer, branch predictors (not taken, 1-bit, 2-bit), and a small cache
@@ -26,6 +26,8 @@ sandbox, never directly on the computer.
 | `app/` | The Windows app: C++/WinRT, WinUI 3 and the Windows App SDK, as a Visual Studio solution. |
 | `tools/cpulab-debug` | A terminal version of the DEBUG console. |
 | `tests/` | GoogleTest suites, including the acceptance checks from the requirements. |
+| `fuzz/` | Robustness tests that feed broken files and code to every part, and libFuzzer targets. |
+| `docs/06-manual-tests.md` | Step-by-step manual tests for the Windows app, including classroom scenarios. |
 
 ## Build the Windows app
 
@@ -74,6 +76,20 @@ ctest --test-dir build --output-on-failure
 ```
 
 Add `-DCPULAB_SANITIZE=ON` to build with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Testing
+
+- `ctest` runs the unit tests, the acceptance checks, an end-to-end run of `cpulab-debug`, and
+  robustness tests that feed 300 broken inputs to each part (file reader, disassembler,
+  assembler, DEBUG console, debugger, Inside the CPU, number parsers). Set
+  `CPULAB_ROBUSTNESS_ITERATIONS=3000` for a longer run.
+- Coverage (GCC or Clang): configure with `-DCPULAB_COVERAGE=ON`, run `ctest`, then
+  `gcovr -r . build-cov --filter 'core/|inspect/|platform/|viewmodel/|tools/'`.
+- Fuzzing (Clang): configure with `-DCMAKE_CXX_COMPILER=clang++ -DCPULAB_FUZZ=ON
+  -DCPULAB_BUILD_TESTS=OFF`, then run for example `build-fuzz/fuzz/fuzz_assembler corpus/
+  -max_total_time=300`. Targets: `fuzz_inspector`, `fuzz_disassembler`, `fuzz_assembler`,
+  `fuzz_console`, `fuzz_debugger`, `fuzz_insidecpu`, `fuzz_parsers`.
+- The Windows app is tested by hand with [docs/06-manual-tests.md](docs/06-manual-tests.md).
 
 ## Try the DEBUG console
 

@@ -6,6 +6,7 @@ add_executable(cpulab_tests
   core/MachineTests.cpp
   core/AssemblerTests.cpp
   core/DebugConsoleTests.cpp
+  core/NumberToolsTests.cpp
   microarch/MicroarchTests.cpp
 )
 target_link_libraries(cpulab_tests PRIVATE cpulab::core GTest::gtest_main)
@@ -26,3 +27,8 @@ add_executable(cpulab_viewmodel_tests viewmodel/ViewModelTests.cpp viewmodel/Ins
 target_link_libraries(cpulab_viewmodel_tests PRIVATE cpulab::viewmodel GTest::gtest_main)
 cpulab_set_warnings(cpulab_viewmodel_tests)
 gtest_discover_tests(cpulab_viewmodel_tests)
+
+# The cpulab-debug command-line tool, run end to end.
+add_test(NAME cpulab_debug_tool
+         COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:cpulab-debug>
+                 -DWORK=${CMAKE_CURRENT_BINARY_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/RunDebugTool.cmake)

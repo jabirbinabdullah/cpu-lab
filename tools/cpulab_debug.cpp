@@ -34,6 +34,10 @@ int main(int argc, char** argv) {
     }
     if (argc > 2) {
         std::ifstream file(argv[2], std::ios::binary);
+        if (!file) {
+            std::cerr << "Cannot open " << argv[2] << '\n';
+            return 1;
+        }
         const cpulab::Bytes bytes((std::istreambuf_iterator<char>(file)),
                                   std::istreambuf_iterator<char>());
         if (auto s = (*machine)->loadProgram(bytes); !s) {

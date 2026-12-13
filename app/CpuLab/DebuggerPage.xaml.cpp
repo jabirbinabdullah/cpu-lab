@@ -350,8 +350,9 @@ void DebuggerPage::OnConsoleKeyDown(IInspectable const&, Input::KeyRoutedEventAr
     }
     const auto line = ui::narrow(ConsoleInput().Text());
     ConsoleInput().Text(L"");
+    const auto prompt = vm->consolePrompt(); // "-", ":" or an address, as in DEBUG.COM
     const auto output = vm->console(line);
-    state.consoleLog += "-" + line + "\n" + output;
+    state.consoleLog += prompt + line + "\n" + output;
     if (!output.empty() && output.back() != '\n') {
         state.consoleLog += '\n';
     }

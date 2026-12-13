@@ -23,9 +23,11 @@ jobs:
           - name: release
             build_type: Release
             sanitize: "OFF"
+            robustness_iterations: "300"
           - name: asan-ubsan
             build_type: Debug
             sanitize: "ON"
+            robustness_iterations: "3000"
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
@@ -35,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/deps
-          key: deps-linux-${{ hashFiles('scripts/build-deps-linux.sh', 'vcpkg-overlay/keystone/0100-fix-default-radix.patch') }}
+          key: deps-linux-${{ hashFiles('scripts/build-deps-linux.sh', 'vcpkg-overlay/keystone/*.patch') }}
       - name: Build engines (Capstone, Keystone, Unicorn, GoogleTest)
         if: steps.deps.outputs.cache-hit != 'true'
         run: scripts/build-deps-linux.sh "${{ runner.temp }}/deps-src" "${{ runner.temp }}/deps"
@@ -49,6 +51,8 @@ jobs:
         run: cmake --build build
       - name: Test
         run: ctest --test-dir build --output-on-failure
+        env:
+          CPULAB_ROBUSTNESS_ITERATIONS: ${{ matrix.robustness_iterations }}
 
   windows:
     name: Windows (MSVC, x64)

@@ -144,6 +144,9 @@ DebugConsole::DebugConsole(Machine& machine)
     : machine_(machine), x86_16_(machine.mode() == Mode::X86_16) {}
 
 std::string DebugConsole::prompt() const {
+    if (changingRegister_) {
+        return ":";
+    }
     return assembling_ ? formatLocation(*assembling_) + " " : "-";
 }
 
@@ -203,6 +206,15 @@ DebugConsole::parseLocation(std::string_view text, std::string_view defaultSegme
 std::string DebugConsole::execute(std::string_view line) {
     if (assembling_) {
         return assembleLine(line);
+    }
+    if (changingRegister_) {
+        const std::string name = *changingRegister_;
+        changingRegister_.reset();
+        line = trim(line);
+        if (line.empty()) {
+            return {}; // keep the old value, as DEBUG.COM does
+        }
+        return cmdRegister(name + ' ' + std::string(line));
     }
     line = trim(line);
     if (line.empty()) {
@@ -409,6 +421,7 @@ std::string DebugConsole::cmdRegister(std::string_view args) {
         return error("There is no register called " + name + ".");
     }
     if (toks.size() == 1) {
+        changingRegister_ = name;
         return name + ' ' + toHex(*current, 4) + '\n';
     }
     const auto v = parseHex(toks[1]);

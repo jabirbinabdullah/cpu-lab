@@ -53,6 +53,47 @@ TEST(Disassembler, DecodesEveryModeAndModernExtensions) {
         << "PUSH ES does not exist in 64-bit mode";
 }
 
+// Found by the robustness tests (Phase 6): Keystone 0.9.2 never returns when a statement starts
+// with punctuation. Each of these must come back with an error at once, in every mode.
+TEST(Assembler, PunctuationAtStatementStartIsAnErrorNotAFreeze) {
+    for (const Mode mode :
+         {Mode::X86_16, Mode::X86_32, Mode::X86_64, Mode::Arm32, Mode::Thumb, Mode::Arm64}) {
+        const Assembler as(mode);
+        for (const char* text : {"+8]", "-", "[", "]", "  +1", "nop\n+1", "nop; +1", "x: -1", "$+",
+                                 ".1", "~0", "nop\n\n]"}) {
+            auto result = as.assemble(text, 0x100);
+            ASSERT_FALSE(result.ok()) << text;
+            EXPECT_NE(result.error().find("cannot"), std::string::npos) << text;
+        }
+    }
+}
+
+// These get past our own checks and reach Keystone, so they test patch 0110 itself.
+TEST(Assembler, KeystoneStopsAtTheFirstError) {
+    for (const char* text : {".asci/ to the screen", "nop\n.ascii/", "nop\njmp )"}) {
+        EXPECT_FALSE(Assembler(Mode::X86_16).assemble(text, 0x100).ok()) << text;
+        EXPECT_FALSE(Assembler(Mode::Arm64).assemble(text, 0).ok()) << text;
+    }
+}
+
+TEST(Assembler, ZeroByteInsideQuotesIsAnErrorNotAFreeze) {
+    using namespace std::string_view_literals;
+    auto result = Assembler(Mode::Arm64).assemble("nop\n.ascii \"ab\0cd\""sv, 0);
+    ASSERT_FALSE(result.ok());
+    EXPECT_NE(result.error().find("00h"), std::string::npos);
+}
+
+TEST(Assembler, CommentsDirectivesAndLabelsStillWork) {
+    EXPECT_TRUE(Assembler(Mode::Arm64).assemble("// note\nmov x0, #1", 0).ok());
+    EXPECT_TRUE(Assembler(Mode::Arm64).assemble("/* note */ nop", 0).ok());
+    EXPECT_TRUE(Assembler(Mode::X86_16).assemble("x: nop\ny: z: jmp x", 0x100).ok());
+    EXPECT_TRUE(Assembler(Mode::X86_16).assemble(".byte 1,2", 0x100).ok());
+    EXPECT_TRUE(Assembler(Mode::X86_16).assemble(".ascii \"a;+b\"", 0x100).ok())
+        << "a ';' inside quotes does not start a new statement";
+    EXPECT_TRUE(Assembler(Mode::X86_16).assemble("mov ax,[bx+si+2]", 0x100).ok());
+    EXPECT_TRUE(Assembler(Mode::X86_16).assemble("mov al,'A'", 0x100).ok());
+}
+
 TEST(Disassembler, ReportsRegistersReadAndWritten) {
     auto insn = Disassembler(Mode::X86_64).decodeOne(Bytes{0x48, 0x01, 0xD8}, 0); // add rax, rbx
     ASSERT_TRUE(insn.ok());

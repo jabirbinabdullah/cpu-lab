@@ -1,0 +1,201 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "Targets.hpp"
+
+#include "../tests/inspect/SampleFiles.hpp"
+#include "cpulab/core/Assembler.hpp"
+#include "cpulab/core/DebugConsole.hpp"
+#include "cpulab/core/Disassembler.hpp"
+#include "cpulab/core/Machine.hpp"
+#include "cpulab/core/NumberTools.hpp"
+#include "cpulab/inspect/Executable.hpp"
+#include "cpulab/inspect/FileView.hpp"
+#include "cpulab/inspect/Formats.hpp"
+#include "cpulab/inspect/Strings.hpp"
+#include "cpulab/viewmodel/DebuggerViewModel.hpp"
+#include "cpulab/viewmodel/InsideCpuViewModel.hpp"
+#include "cpulab/viewmodel/InspectorViewModel.hpp"
+
+#include <array>
+#include <string>
+
+namespace cpulab::fuzz {
+namespace {
+
+using namespace std::string_view_literals;
+
+constexpr std::array kModes{Mode::X86_16, Mode::X86_32, Mode::X86_64,
+                            Mode::Arm32,  Mode::Thumb,  Mode::Arm64};
+
+std::string_view asText(Input data) {
+    return {reinterpret_cast<const char*>(data.data()), data.size()};
+}
+
+std::vector<std::uint8_t> bytesOf(std::string_view text) {
+    return {text.begin(), text.end()};
+}
+
+/// First byte picks a mode; the rest is the payload.
+Mode pickMode(Input& data) {
+    if (data.empty()) {
+        return Mode::X86_16;
+    }
+    const Mode mode = kModes.at(data[0] % kModes.size());
+    data = data.subspan(1);
+    return mode;
+}
+
+std::vector<std::uint8_t> withMode(std::uint8_t mode, std::string_view text) {
+    std::vector<std::uint8_t> out{mode};
+    out.insert(out.end(), text.begin(), text.end());
+    return out;
+}
+
+} // namespace
+
+void fuzzInspector(Input data) {
+    const inspect::FileView file(data);
+    (void)inspect::detectFormat(file);
+    (void)inspect::findEmbeddedHeaders(file);
+    (void)inspect::parseExecutable(file);
+
+    viewmodel::InspectorViewModel vm;
+    vm.open("fuzz.bin", {data.begin(), data.end()});
+    (void)vm.strings(4, 200);
+    (void)vm.entropy();
+    (void)vm.hexRows(0, 4);
+    (void)vm.hexRows(data.size() > 8 ? data.size() - 8 : 0, 4);
+    (void)vm.hexRows(~std::uint64_t{0} - 4, 2); // far past the end
+    if (data.size() >= 2) {
+        // Search for the file's own first bytes, as hex and as text.
+        (void)vm.search(toHex(data[0], 2) + " ?? " + toHex(data[1], 2), false);
+        (void)vm.search(std::string(asText(data.first(2))), true);
+    }
+}
+
+void fuzzDisassembler(Input data) {
+    for (const Mode mode : kModes) {
+        const Disassembler dis(mode);
+        (void)dis.disassemble(data, 0x1000, 64);
+        (void)dis.decodeOne(data, 0x1000);
+        (void)dis.anatomy(data, 0x1000);
+    }
+}
+
+void fuzzAssembler(Input data) {
+    const Mode mode = pickMode(data);
+    const Assembler as(mode);
+    (void)as.assemble(asText(data), 0x100);
+}
+
+void fuzzConsole(Input data) {
+    auto machine = Machine::create(Mode::X86_16, MachineOptions{2'000, 200});
+    if (!machine.ok()) {
+        return;
+    }
+    DebugConsole console(*machine.value());
+    std::string_view text = asText(data);
+    for (int lines = 0; !text.empty() && lines < 64 && !console.quitRequested(); ++lines) {
+        const auto end = text.find('\n');
+        (void)console.execute(text.substr(0, end));
+        (void)console.prompt();
+        text = end == std::string_view::npos ? std::string_view{} : text.substr(end + 1);
+    }
+}
+
+void fuzzDebugger(Input data) {
+    const Mode mode = pickMode(data);
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    (void)d.loadBinary(data.first(std::min<std::size_t>(data.size(), 4096)));
+    for (int i = 0; i < 16; ++i) {
+        (void)d.step();
+    }
+    (void)d.reset();
+    (void)d.loadSource(asText(data));
+}
+
+void fuzzInsideCpu(Input data) {
+    // Text before the first 0 byte is the program, the rest is the list of reads.
+    const std::string_view text = asText(data);
+    const auto split = text.find('\0');
+    viewmodel::InsideCpuViewModel vm;
+    (void)vm.setProgram(text.substr(0, split));
+    if (split != std::string_view::npos) {
+        (void)vm.setReads(text.substr(split + 1));
+    }
+    for (const auto tab : {viewmodel::InsideTab::Pipeline, viewmodel::InsideTab::OutOfOrder,
+                           viewmodel::InsideTab::Branches, viewmodel::InsideTab::Cache}) {
+        vm.setTab(tab);
+        for (std::size_t option = 0; option < vm.options().size(); ++option) {
+            vm.pickOption(option);
+            vm.toLast();
+            (void)vm.explanation();
+            (void)vm.stats();
+            vm.previous();
+            (void)vm.explanation();
+        }
+    }
+}
+
+void fuzzParsers(Input data) {
+    const std::string_view text = asText(data);
+    (void)parseHex(text);
+    (void)inspect::parsePattern(text);
+    (void)microarch::traceTeachingProgram(text, 200);
+}
+
+const std::vector<Target>& allTargets() {
+    static const std::vector<Target> targets{
+        {"inspector", fuzzInspector,
+         [] {
+             namespace s = inspect::samples;
+             return std::vector{s::minimalPe64(), s::minimalElf64(), s::minimalMz(),
+                                bytesOf("PK\x03\x04 hello world MZ inside")};
+         }},
+        {"disassembler", fuzzDisassembler,
+         [] {
+             return std::vector<std::vector<std::uint8_t>>{
+                 {0xB8, 0x34, 0x12, 0x05, 0x01, 0x00, 0xCD, 0x20},
+                 {0x48, 0x89, 0xE5, 0x62, 0xF1, 0x7C, 0x48, 0x58, 0xC1},
+                 {0x20, 0x00, 0x80, 0xD2, 0xC0, 0x03, 0x5F, 0xD6}};
+         }},
+        {"assembler", fuzzAssembler,
+         [] {
+             return std::vector{withMode(0, "mov ax,1234\nadd ax,[bx+si+2]\nint 21"),
+                                withMode(2, "lea rax,[rip+8]\nvaddps zmm0,zmm1,zmm2"),
+                                withMode(5, "mov x0, #1\nadd x0, x0, x1\nret")};
+         }},
+        {"console", fuzzConsole,
+         [] {
+             return std::vector{
+                 bytesOf("a 100\nmov ax,1234\nadd ax,1\n\nu 100\nt\nr\nd 100\nq"),
+                 bytesOf("e 200 \"Hello\" 0\nf 300 30F 41\nm 200 205 400\nc 200 205 400\n"
+                         "s 100 1FF 48\nh 1234 5678\nr ax\nFFFF\ng =100 103\np\nback")};
+         }},
+        {"debugger", fuzzDebugger,
+         [] {
+             return std::vector{
+                 withMode(0, viewmodel::DebuggerViewModel::sampleProgram(Mode::X86_16)),
+                 withMode(5, viewmodel::DebuggerViewModel::sampleProgram(Mode::Arm64)),
+                 std::vector<std::uint8_t>{2, 0x48, 0x31, 0xC0, 0x48, 0xFF, 0xC0, 0xEB, 0xFE}};
+         }},
+        {"inside-cpu", fuzzInsideCpu,
+         [] {
+             std::string seed(viewmodel::InsideCpuViewModel::exampleProgram());
+             seed += '\0';
+             seed += viewmodel::InsideCpuViewModel::exampleReads();
+             return std::vector{bytesOf(seed), bytesOf("x: beq r0, r0, x\0 0 FFFFFFFF 40"sv)};
+         }},
+        {"parsers", fuzzParsers,
+         [] {
+             return std::vector{bytesOf("4D 5A ?? 00"), bytesOf("FFFFFFFFFFFFFFFF"),
+                                bytesOf("addi r1, r0, 5\nlw r2, 0(r1)\nj 0")};
+         }},
+    };
+    return targets;
+}
+
+} // namespace cpulab::fuzz
