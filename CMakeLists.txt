@@ -26,9 +26,35 @@ include(CpuLabEngines)
 add_subdirectory(core)
 add_subdirectory(inspect)
 add_subdirectory(platform)
+add_subdirectory(viewmodel)
 add_subdirectory(tools)
 
 if(CPULAB_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
 endif()
+
+# Install the libraries and their headers. The Windows app (app/) is a Visual Studio project, not
+# a CMake one, so scripts/build-app-deps.ps1 installs everything into one folder that it links
+# against. The engine libraries are copied too, so that folder holds every file the app needs.
+include(GNUInstallDirs)
+install(TARGETS cpulab_core cpulab_inspect cpulab_platform cpulab_viewmodel
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+foreach(dir core/include inspect/include platform/include viewmodel/include)
+  install(DIRECTORY ${dir}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endforeach()
+foreach(engine capstone keystone unicorn)
+  if(WIN32)
+    # Fixed names, so the Visual Studio project can list them. On Windows the engines are DLLs:
+    # copy them too, because CpuLab.exe needs them beside it.
+    install(FILES "${${engine}_LIBRARY}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines RENAME ${engine}.lib)
+    get_filename_component(engine_libdir "${${engine}_LIBRARY}" DIRECTORY)
+    file(GLOB engine_dlls "${engine_libdir}/../bin/${engine}*.dll")
+    install(FILES ${engine_dlls} DESTINATION ${CMAKE_INSTALL_BINDIR})
+  else()
+    install(FILES "${${engine}_LIBRARY}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines)
+  endif()
+endforeach()
+install(TARGETS cpulab-debug RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

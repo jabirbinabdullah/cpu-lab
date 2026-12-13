@@ -6,7 +6,9 @@
 - Windows deps: vcpkg manifest (`vcpkg.json`) with the overlay in `vcpkg-configuration.json`.
 - Build: `cmake --build build`. Test: `ctest --test-dir build --output-on-failure`.
 - Memory checks: configure a second tree with `-DCMAKE_BUILD_TYPE=Debug -DCPULAB_SANITIZE=ON`.
-- Format before committing: `git ls-files '*.cpp' '*.hpp' | xargs clang-format -i`.
-- Layers: `core` (no OS calls) <- `inspect` <- `platform` (OS calls only here) <- app (WinUI 3, Phase 4).
+- Format before committing: `git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format -i`. In `app/CpuLab` includes are not sorted: `pch.h` stays first in every .cpp.
+- Layers: `core` (no OS calls) <- `inspect` <- `platform` (OS calls only here) <- `viewmodel` (screen data, no UI code, tested) <- `app/CpuLab` (WinUI 3).
+- App: C++/WinRT, WinUI 3, Windows App SDK 2.7.2 component packages (packages.config), unpackaged and self-contained, x64 only. It links the libraries that `scripts/build-app-deps.ps1` installs into `out/deps/x64/<Config>`. It cannot be built on Linux; keep logic in `viewmodel` so it is tested.
+- WinUI code: colours come from styles in `App.xaml` (theme resources), never hard-coded; write `Microsoft::UI::Xaml::Visibility` in full inside pages; fire_and_forget handlers start with `get_strong()`.
 - Unicorn cannot run AVX/AVX2/AVX-512; keep those decode-only and say so in the UI.
 - Every requirement has an ID in `docs/01-requirements.md`; name it in tests and commit messages.

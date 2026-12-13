@@ -84,6 +84,48 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
+  windows-app:
+    name: Windows app (WinUI 3, x64)
+    runs-on: windows-2022
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get vcpkg at the manifest baseline
+        shell: pwsh
+        run: |
+          $baseline = (Get-Content vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git clone https://github.com/microsoft/vcpkg.git vcpkg
+          git -C vcpkg checkout $baseline
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
+      - name: Cache vcpkg binaries
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-win-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-overlay/**') }}
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build the libraries and engines the app links against
+        shell: pwsh
+        run: ./scripts/build-app-deps.ps1 -Configurations Release
+      - name: Restore the Windows App SDK packages
+        run: msbuild app\CpuLab.sln -t:Restore -p:RestorePackagesConfig=true
+      - name: Build CpuLab.exe
+        run: msbuild app\CpuLab.sln -m -p:Configuration=Release -p:Platform=x64 -p:CpuLabWarningsAsErrors=true
+      - name: Collect the app folder
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem app -Recurse -Filter CpuLab.exe | Where-Object { $_.DirectoryName -notmatch '\\obj\\' } | Select-Object -First 1
+          if (-not $exe) { throw 'CpuLab.exe was not built.' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse "$($exe.DirectoryName)\*" dist\
+          Get-ChildItem dist -Include *.pdb,*.ilk,*.exp,*.lib -Recurse | Remove-Item
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpuLab-win-x64
+          path: dist
+
   format:
     name: Code format
     runs-on: ubuntu-24.04
@@ -92,4 +134,4 @@ jobs:
       - name: Check formatting with clang-format
         run: |
           clang-format --version
-          git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+          git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format --dry-run --Werror

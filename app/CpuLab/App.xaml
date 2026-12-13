@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<Application
+    x:Class="CpuLab.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:CpuLab">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Every colour below is a theme resource, so light, dark and high contrast all work. -->
+            <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+            <Style x:Key="CellText" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="NoWrap" />
+            </Style>
+            <Style x:Key="ChangedText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style x:Key="DimText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="BreakpointText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+            </Style>
+            <Style x:Key="WrapText" TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="LabelText" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="StrongText" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="PanelTitle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="Margin" Value="0,0,0,8" />
+            </Style>
+
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="12" />
+            </Style>
+            <Style x:Key="NormalRow" TargetType="Border">
+                <Setter Property="BorderThickness" Value="3,0,0,0" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Padding" Value="6,2" />
+            </Style>
+            <Style x:Key="CurrentRow" TargetType="Border">
+                <Setter Property="BorderThickness" Value="3,0,0,0" />
+                <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="Background" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
+                <Setter Property="Padding" Value="6,2" />
+            </Style>
+
+            <Style x:Key="FlagOn" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="6,2" />
+                <Setter Property="MinWidth" Value="44" />
+            </Style>
+            <Style x:Key="FlagOff" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="6,2" />
+                <Setter Property="MinWidth" Value="44" />
+            </Style>
+            <Style x:Key="FlagOnText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="FlagOffText" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+            </Style>
+
+            <!-- Tighter list rows than the default 40 pixels, so registers and code fit on screen. -->
+            <Style x:Key="CompactItem" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="Padding" Value="4,0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            </Style>
+            <Style x:Key="ChipItem" TargetType="GridViewItem" BasedOn="{StaticResource DefaultGridViewItemStyle}">
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="Margin" Value="0,0,4,4" />
+                <Setter Property="Padding" Value="0" />
+            </Style>
+
+            <!-- Colours for the file layout bar (one per region, repeating) and the entropy strip. -->
+            <Style x:Key="Region0" TargetType="Border"><Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" /></Style>
+            <Style x:Key="Region1" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBrush}" /></Style>
+            <Style x:Key="Region2" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBrush}" /></Style>
+            <Style x:Key="Region3" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBrush}" /></Style>
+            <Style x:Key="Region4" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorNeutralBrush}" /></Style>
+            <Style x:Key="EntropyLow" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorSuccessBrush}" /></Style>
+            <Style x:Key="EntropyMid" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorCautionBrush}" /></Style>
+            <Style x:Key="EntropyHigh" TargetType="Border"><Setter Property="Background" Value="{ThemeResource SystemFillColorCriticalBrush}" /></Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
