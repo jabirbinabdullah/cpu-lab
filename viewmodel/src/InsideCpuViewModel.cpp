@@ -7,9 +7,11 @@
 #include "cpulab/viewmodel/Format.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <charconv>
 #include <map>
+#include <optional>
 
 namespace cpulab::viewmodel {
 
@@ -398,6 +400,26 @@ std::vector<InsideStat> InsideCpuViewModel::stats() const {
 // ---------------------------------------------------------------------------------------------
 // Pipeline
 
+namespace {
+
+/// The stage an instruction is in during cycle `k`, given the cycle it enters each stage.
+/// (A Release build with GCC 13 lost the WB stage when this was an inline loop with a ternary.)
+/// A stage lasts until the next one starts; the last one (WB) lasts one cycle.
+std::optional<std::size_t> stageAt(const std::array<int, 5>& enter, int k) {
+    std::optional<std::size_t> found;
+    for (std::size_t j = 0; j < enter.size(); ++j) {
+        if (k >= enter.at(j)) {
+            found = j;
+        }
+    }
+    if (found.has_value() && *found + 1 == enter.size() && k > enter.back()) {
+        return std::nullopt; // finished: write-back took one cycle
+    }
+    return found;
+}
+
+} // namespace
+
 std::vector<PipelineGridRow> InsideCpuViewModel::pipelineRows() const {
     const int c = position_;
     std::vector<PipelineGridRow> rows;
@@ -418,13 +440,10 @@ std::vector<PipelineGridRow> InsideCpuViewModel::pipelineRows() const {
                 cell.kind = CellKind::Flushed;
                 continue;
             }
-            for (std::size_t j = 0; j < 5; ++j) {
-                const int start = r.cycle[j];
-                const int end = j < 4 ? r.cycle[j + 1] - 1 : start;
-                if (k >= start && k <= end) {
-                    cell.text = std::string(microarch::kStageNames[j]);
-                    cell.kind = k == start ? CellKind::Stage : CellKind::Waiting;
-                }
+            const auto stage = stageAt(r.cycle, k);
+            if (stage.has_value()) {
+                cell.text = std::string(microarch::kStageNames.at(*stage));
+                cell.kind = k == r.cycle.at(*stage) ? CellKind::Stage : CellKind::Waiting;
             }
         }
         rows.push_back(std::move(row));
