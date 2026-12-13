@@ -2,6 +2,7 @@
 #include "cpulab/core/Assembler.hpp"
 #include "cpulab/core/Disassembler.hpp"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 namespace cpulab {

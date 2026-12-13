@@ -13,6 +13,12 @@ option(CPULAB_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitiz
 option(CPULAB_COVERAGE "Build with code coverage counters (GCC/Clang, for gcovr)" OFF)
 option(CPULAB_FUZZ "Build libFuzzer targets in fuzz/ (Clang only; turns on ASan and UBSan)" OFF)
 
+# windows.h (pulled in by Unicorn and others) defines min and max as macros, which breaks
+# std::min, std::max and std::numeric_limits<T>::max(). NOMINMAX turns those macros off.
+if(WIN32)
+  add_compile_definitions(NOMINMAX)
+endif()
+
 if(CPULAB_SANITIZE)
   if(MSVC)
     add_compile_options(/fsanitize=address)

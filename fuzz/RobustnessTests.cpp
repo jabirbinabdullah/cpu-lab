@@ -4,6 +4,7 @@
 // random seed. Set CPULAB_ROBUSTNESS_ITERATIONS for a longer run.
 #include "Targets.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <gtest/gtest.h>

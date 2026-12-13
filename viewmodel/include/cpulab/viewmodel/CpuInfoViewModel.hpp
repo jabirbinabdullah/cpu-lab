@@ -5,6 +5,7 @@
 #include "cpulab/platform/CpuInfo.hpp"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace cpulab::viewmodel {
