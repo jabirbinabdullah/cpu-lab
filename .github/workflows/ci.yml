@@ -130,6 +130,9 @@ jobs:
         with:
           name: CpuLab-win-x64
           path: dist
+      - name: Start CpuLab.exe and check it stays open
+        shell: pwsh
+        run: ./scripts/smoke-test-app.ps1 -Exe dist/CpuLab.exe
       - name: Build and check the MSIX installer (unsigned in CI)
         shell: pwsh
         run: ./scripts/package-msix.ps1 -Unsigned
