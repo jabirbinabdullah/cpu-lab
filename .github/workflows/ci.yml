@@ -133,6 +133,9 @@ jobs:
       - name: Start CpuLab.exe and check it stays open
         shell: pwsh
         run: ./scripts/smoke-test-app.ps1 -Exe dist/CpuLab.exe
+      - name: Press the Debugger's buttons for every CPU and check the app stays open
+        shell: powershell
+        run: ./scripts/smoke-test-debugger.ps1 -Exe dist/CpuLab.exe -SymbolRoots app, out
       - name: Build and check the MSIX installer (unsigned in CI)
         shell: pwsh
         run: ./scripts/package-msix.ps1 -Unsigned

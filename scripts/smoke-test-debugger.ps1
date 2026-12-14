@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
+# way a student would, through Windows UI Automation. It fails if the app closes by itself.
+# When the app crashes, it prints the Windows error report and, where the Windows debugger is
+# installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
+#
+#   powershell -ExecutionPolicy Bypass -File .\scripts\smoke-test-debugger.ps1 -Exe .\dist\CpuLab.exe
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    # Folders to search for .pdb files, so the crash stack shows function names.
+    [string[]]$SymbolRoots = @()
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+$A = [System.Windows.Automation.AutomationElement]
+$Scope = [System.Windows.Automation.TreeScope]
+
+# Ask Windows to keep a full crash dump of CpuLab.exe if it crashes (needs admin, as in CI).
+$dumps = Join-Path ([IO.Path]::GetTempPath()) 'cpulab-dumps'
+New-Item -ItemType Directory -Force $dumps | Out-Null
+try {
+    $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\CpuLab.exe'
+    New-Item -Force $key | Out-Null
+    New-ItemProperty -Force $key -Name DumpFolder -PropertyType ExpandString -Value $dumps | Out-Null
+    New-ItemProperty -Force $key -Name DumpType -PropertyType DWord -Value 2 | Out-Null
+    New-ItemProperty -Force $key -Name DumpCount -PropertyType DWord -Value 3 | Out-Null
+} catch {
+    Write-Host "    (Could not turn on crash dumps: $($_.Exception.Message))"
+}
+
+$started = Get-Date
+$path = (Resolve-Path $Exe).Path
+Write-Host "==> Starting $path"
+$process = Start-Process -FilePath $path -WorkingDirectory (Split-Path $path) -PassThru
+$null = $process.Handle # keeps the exit code readable after the app closes
+
+function Show-Crash([string]$when) {
+    Start-Sleep -Seconds 5 # let Windows finish writing its report and dump
+    $code = '0x{0:X8}' -f $process.ExitCode
+    Write-Host "!!! CpuLab.exe closed by itself $when (exit code $code)."
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match 'CpuLab' } |
+        ForEach-Object { Write-Host "--- $($_.ProviderName) event $($_.Id)"; Write-Host $_.Message }
+    $dump = Get-ChildItem $dumps -Filter *.dmp -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cdb = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\cdb.exe'
+    if ($dump -and (Test-Path $cdb)) {
+        $pdbDirs = foreach ($root in $SymbolRoots) {
+            if (Test-Path $root) {
+                Get-ChildItem $root -Recurse -Filter *.pdb -ErrorAction SilentlyContinue |
+                    ForEach-Object { $_.DirectoryName }
+            }
+        }
+        $symbols = (@($pdbDirs | Sort-Object -Unique) + 'srv*C:\symcache*https://msdl.microsoft.com/download/symbols') -join ';'
+        Write-Host "--- Call stack from $($dump.Name)"
+        & $cdb -z $dump.FullName -y $symbols -lines -c '.exr -1; .ecxr; kn 40; !analyze -v; q' | Out-Host
+    } else {
+        Write-Host "    (No crash dump or no Windows debugger, so no call stack.)"
+    }
+    throw "CpuLab.exe crashed $when."
+}
+
+function Assert-Running([string]$when) {
+    Start-Sleep -Milliseconds 1500
+    if ($process.HasExited) { Show-Crash $when }
+}
+
+function Find-Element($parent, [string]$name, [int]$seconds = 15) {
+    $condition = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, $name)
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        if ($process.HasExited) { Show-Crash "while looking for '$name'" }
+        $found = $parent.FindFirst($Scope::Descendants, $condition)
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 500
+    }
+    $names = $parent.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+        ForEach-Object { $_.Current.Name } | Where-Object { $_ } | Select-Object -Unique -First 80
+    throw "Could not find '$name' on the screen. Names seen: $($names -join ' | ')"
+}
+
+function Press($window, [string]$name) {
+    $button = Find-Element $window $name
+    if (-not $button.Current.IsEnabled) {
+        Write-Host "    ($name is turned off right now, so it is skipped)"
+        return
+    }
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+function Select-Mode($window, [string]$mode) {
+    $box = Find-Element $window 'CPU to simulate'
+    $expand = $box.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+    $expand.Expand()
+    Start-Sleep -Milliseconds 500
+    $item = Find-Element $window $mode
+    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    try { $expand.Collapse() } catch { } # selecting usually closes the list already
+}
+
+# Wait for the main window.
+$deadline = (Get-Date).AddSeconds(30)
+while ((Get-Date) -lt $deadline -and $process.MainWindowHandle -eq [IntPtr]::Zero) {
+    if ($process.HasExited) { Show-Crash 'at startup' }
+    Start-Sleep -Seconds 1
+    $process.Refresh()
+}
+if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw 'CpuLab.exe never showed its main window.' }
+$window = $A::FromHandle($process.MainWindowHandle)
+Write-Host '    The main window is open; the Debugger page is the first page.'
+
+foreach ($mode in 'x86-16', 'x86-32', 'x86-64', 'ARM32', 'Thumb', 'ARM64') {
+    Write-Host "==> $mode"
+    Select-Mode $window $mode
+    Assert-Running "after switching to $mode"
+    foreach ($n in 1..3) {
+        Press $window 'Step'
+        Assert-Running "after pressing Step ($n) in $mode"
+    }
+    Press $window 'Back'
+    Assert-Running "after pressing Back in $mode"
+    Press $window 'Run'
+    Assert-Running "after pressing Run in $mode"
+    Press $window 'Reset'
+    Assert-Running "after pressing Reset in $mode"
+    Write-Host "    OK: Step, Back, Run and Reset work in $mode."
+}
+
+Stop-Process -Id $process.Id -Force
+Write-Host '    OK: the Debugger buttons work for every CPU.'
