@@ -20,10 +20,15 @@ struct MainWindow : MainWindowT<MainWindow> {
     void restoreSize();
     void rememberSize();
 
-    // Tells us when the user turns a Windows contrast theme on or off (Q6).
-    Windows::UI::ViewManagement::AccessibilitySettings accessibility_;
-    Windows::UI::ViewManagement::AccessibilitySettings::HighContrastChanged_revoker
-        contrastRevoker_;
+    bool highContrastOn();
+
+    // Tells us when the user turns a Windows contrast theme on or off (Q6). UISettings, not
+    // AccessibilitySettings::HighContrastChanged: that event needs a UWP CoreWindow and throws
+    // "Element not found" (0x80070490) in a desktop WinUI 3 app, which crashed CpuLab at startup.
+    // Both are made inside try blocks, so a refusal from Windows can never stop CPU Lab starting.
+    Windows::UI::ViewManagement::AccessibilitySettings accessibility_{nullptr};
+    Windows::UI::ViewManagement::UISettings uiSettings_{nullptr};
+    Windows::UI::ViewManagement::UISettings::ColorValuesChanged_revoker colorsRevoker_;
 };
 
 } // namespace winrt::CpuLab::implementation

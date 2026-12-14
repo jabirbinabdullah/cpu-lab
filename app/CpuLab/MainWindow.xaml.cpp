@@ -51,12 +51,13 @@ void MainWindow::InitializeComponent() {
             self->updateCaptionButtons();
         }
     });
-    // Desktop WinUI 3 windows have no CoreWindow, so HighContrastChanged fails with 0x80070490;
-    // ActualThemeChanged above still updates the caption buttons when a contrast theme toggles.
+    // Windows sends this when a contrast theme is turned on or off. It comes on a background
+    // thread, so hop back to the window's thread first. If Windows refuses the event, CPU Lab
+    // still starts; the title bar buttons then follow the theme at the next restart.
     try {
-        // This event comes on a background thread, so hop back to the window's thread first.
-        contrastRevoker_ =
-            accessibility_.HighContrastChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
+        uiSettings_ = Windows::UI::ViewManagement::UISettings();
+        colorsRevoker_ =
+            uiSettings_.ColorValuesChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
                 if (auto self = weak.get()) {
                     self->DispatcherQueue().TryEnqueue([weak] {
                         if (auto again = weak.get()) {
@@ -65,14 +66,14 @@ void MainWindow::InitializeComponent() {
                     });
                 }
             });
-    } catch (winrt::hresult_error const&) {
-        // Ignore: ActualThemeChanged above handles contrast changes on desktop WinUI 3.
+    } catch (hresult_error const&) {
+        colorsRevoker_ = {};
     }
 
     Closed([weak = get_weak()](auto&&, auto&&) {
         if (auto self = weak.get()) {
             self->rememberSize();
-            self->contrastRevoker_.revoke();
+            self->colorsRevoker_.revoke();
         }
         auto& s = AppState::instance();
         s.themeChanged = nullptr;
@@ -113,10 +114,21 @@ void MainWindow::applyTheme(Theme theme) {
     updateCaptionButtons();
 }
 
+bool MainWindow::highContrastOn() {
+    try {
+        if (!accessibility_) {
+            accessibility_ = Windows::UI::ViewManagement::AccessibilitySettings();
+        }
+        return accessibility_.HighContrast();
+    } catch (hresult_error const&) {
+        return false; // cannot tell; the app's own colours are the safe default
+    }
+}
+
 void MainWindow::updateCaptionButtons() {
     // With our own title bar, the minimise/maximise/close glyphs must match the theme by hand.
     auto bar = AppWindow().TitleBar();
-    if (accessibility_.HighContrast()) {
+    if (highContrastOn()) {
         // A contrast theme picks its own colours; ours could make the buttons unreadable.
         bar.ButtonForegroundColor(nullptr);
         bar.ButtonHoverForegroundColor(nullptr);
