@@ -110,10 +110,7 @@
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(CpuLabDeps)lib;$(CpuLabDeps)lib\engines;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>cpulab_viewmodel.lib;cpulab_inspect.lib;cpulab_platform.lib;cpulab_core.lib;capstone.lib;keystone.lib;unicorn.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <!-- Not marked CET-compatible on purpose. Unicorn, the CPU engine, runs the student's program as
-           machine code it writes at run time and leaves it with longjmp. With Intel CET's shadow stack
-           turned on, Windows checks every longjmp against the shadow stack, rejects Unicorn's, and
-           closes the app (0xC0000409, FAST_FAIL_INVALID_SET_OF_CONTEXT): pressing Step crashed. -->
+      <!-- Not marked CET-compatible: see the note on Control Flow Guard below. -->
       <CETCompat>false</CETCompat>
     </Link>
   </ItemDefinitionGroup>
@@ -125,8 +122,13 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <!-- Control Flow Guard: Windows stops the app if an attacker redirects a call (Q4). -->
-      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <!-- No Control Flow Guard and no CET shadow stack, on purpose. Unicorn, the CPU engine, runs the
+           student's program as machine code that it writes at run time, and leaves that code with
+           longjmp. In a process built with these protections, Windows checks every longjmp and
+           rejects Unicorn's, closing the app (0xC0000409, FAST_FAIL_INVALID_SET_OF_CONTEXT): pressing
+           Step crashed. The student's program still runs inside Unicorn's sandbox, never as
+           real machine code. CI's Debugger check (scripts\smoke-test-debugger.ps1) guards this. -->
+      <ControlFlowGuard>false</ControlFlowGuard>
     </ClCompile>
     <Link>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>

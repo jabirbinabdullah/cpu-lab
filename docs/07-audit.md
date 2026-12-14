@@ -37,7 +37,7 @@ no access to the computer's files, network or devices; settings are saved atomic
 | # | Finding | Fix |
 |---|---|---|
 | W-1 | Opening a 100 MB file blocked the window for about 2 seconds (1.4 s to read and parse, 0.6 s for the entropy chart, measured in a Release build). Windows guidance is to keep the UI thread free. | The File Inspector now reads and examines the file on a background thread and shows "Opening...". A second open while one runs is ignored. The entropy chart is computed once, at open. |
-| W-2 | The Release build did not turn on Control Flow Guard, which Microsoft recommends for C++ apps. | Turned on (`<ControlFlowGuard>Guard</ControlFlowGuard>`). SDL checks and CET shadow stack were already on. |
+| W-2 | The Release build did not turn on Control Flow Guard, which Microsoft recommends for C++ apps. | Turned on in Phase 7, then turned off again in Phase 8 together with CET shadow stack: with either one on, Windows rejects the longjmp that Unicorn uses to leave the code it generates, and pressing Step closed the app. SDL checks stay on, and the student's program still runs only inside Unicorn's sandbox. CI's Debugger check keeps this from coming back. |
 | W-3 | Version numbers disagreed (0.1.0 in CMake, 0.5.0 in the app). | All five places now say 0.7.0; `CLAUDE.md` lists them. |
 
 Already in line with the guidelines: per-monitor DPI awareness (PerMonitorV2), long path
