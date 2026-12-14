@@ -1,126 +1,123 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 # CPU Lab
 
-CPU Lab is a modern, native Windows successor to MS-DOS `DEBUG.COM`, built for teaching
-microprocessor systems. It lets students look inside a processor: registers and flags,
-assembling and disassembling, memory, files and their headers, and how a modern CPU pipelines,
-predicts branches, caches memory and runs instructions out of order.
+**A modern Windows successor to MS-DOS `DEBUG.COM`, made for teaching microprocessor systems.**
 
-It covers 16-, 32- and 64-bit x86 (CISC) and 32- and 64-bit ARM (RISC). Programs run in a safe
-sandbox, never directly on the computer.
+CPU Lab lets students write x86 and ARM assembly, run it one instruction at a time in a safe
+sandbox, look inside program files, and watch how a modern processor pipelines, predicts branches
+and caches memory. It was made for the Sistem Mikroprosesor (Microprocessor Systems) course, for
+students, lecturers and lab assistants.
 
-> Status: Phase 8 of 8 (release, see [docs/08-release.md](docs/08-release.md)), version 0.8.0, a
-> release candidate for 1.0. The Windows app (WinUI 3) has its Debugger, File Inspector,
-> CPU Info and Settings pages, and the animated "Inside the CPU" page: a 5-stage pipeline with
-> stalls, forwarding and flushed wrong-path instructions, out-of-order execution with register
-> renaming and a reorder buffer, branch predictors (not taken, 1-bit, 2-bit), and a small cache
-> (direct-mapped or 2-way). These are simplified teaching models, not a cycle-exact CPU.
-> See [docs/00-project-plan.md](docs/00-project-plan.md).
+> **Status:** version 0.8.0, a release candidate for 1.0. There is no download yet: the first
+> release comes after the app has been tested on lab PCs. Until then you can build it yourself
+> (see below).
 
-## What is here now
+## Features
 
-| Part | What it does |
-| --- | --- |
-| `core/` | Assembler (Keystone), disassembler (Capstone), sandboxed CPU (Unicorn), registers and flags, a DEBUG-style console with undo, and teaching models of the pipeline, branch predictors, caches and out-of-order execution. |
-| `inspect/` | File inspector: format detection (MZ, PE, ELF and more), executable headers and layout (where a file starts and ends), strings, byte search and entropy. |
-| `platform/` | Reads the real processor's identity and features (CPUID on x86, Windows on ARM64), and keeps the app's settings. |
-| `viewmodel/` | Everything the app's screens show, worked out without any Windows code, so it is tested on every platform. |
-| `app/` | The Windows app: C++/WinRT, WinUI 3 and the Windows App SDK, as a Visual Studio solution. |
-| `tools/cpulab-debug` | A terminal version of the DEBUG console. |
-| `tests/` | GoogleTest suites, including the acceptance checks from the requirements. |
-| `fuzz/` | Robustness tests that feed broken files and code to every part, and libFuzzer targets. |
-| `docs/06-manual-tests.md` | Step-by-step manual tests for the Windows app, including classroom scenarios and the installer. |
-| `docs/08-release.md` | Set up a Windows PC, build the app, make the installer, install it on lab PCs, release checklist. |
-| `docs/user-guide.md` | The user guide for students and lecturers. |
-| `docs/labs/` | Seven lab sheets for Sistem Mikroprosesor. (The answer key is kept by the lecturer, outside the repository.) |
-| `scripts/package-msix.ps1`, `scripts/Install-CpuLab.ps1` | Build the signed MSIX installer; install it on a lab PC. |
+- **Debugger** for six CPUs: x86-16, x86-32, x86-64, ARM32, Thumb and ARM64. Assemble, step,
+  step back, run to a breakpoint, and see registers, flags (with plain explanations), memory, the
+  stack, instruction encodings and DOS text output.
+- **DEBUG console** with the classic commands (`A`, `U`, `R`, `T`, `P`, `G`, `D`, `E`, `F`, `M`,
+  `C`, `S`, `H`) plus `BACK` to undo, so old DEBUG worksheets still work.
+- **File Inspector:** recognises files by their magic numbers, shows MZ, PE and ELF headers and
+  sections, where each part starts and ends, strings, byte search and an entropy strip.
+- **Inside the CPU:** step-by-step teaching models of a 5-stage pipeline with forwarding and
+  flushes, out-of-order execution with register renaming and a reorder buffer, three branch
+  predictors (not taken, 1-bit, 2-bit), and a direct-mapped or 2-way cache. These are simplified
+  models for learning, not a cycle-exact CPU.
+- **CPU Info:** the real processor in your PC, and which of its features the sandbox can run.
+- **Classroom-friendly:** keyboard and Narrator support, a text size for projectors, and light and
+  dark colours.
+
+Programs always run inside the sandbox (the Unicorn engine), never directly on the computer.
+
+## System requirements
+
+- 64-bit Windows 10 version 1809 or newer, or Windows 11.
+- The app is x64. ARM64 Windows PCs run it through Windows' built-in x64 emulation.
+- Microsoft's Windows App SDK runtime (the install script asks for it if it is missing).
 
 ## Build the Windows app
 
-You need Windows 10 (version 1809) or newer, Visual Studio 2022 with the "Desktop development with
-C++" and "WinUI application development" workloads, CMake 3.25 or newer, and
-[vcpkg](https://github.com/microsoft/vcpkg) with the `VCPKG_ROOT` environment variable set.
+Everything you need, from setting up a new Windows PC to installing CPU Lab on every lab PC, is
+in [docs/08-release.md](docs/08-release.md). In short:
 
-1. Build the libraries and engines the app links against. In PowerShell, from this folder:
+1. Install Visual Studio 2022 (with "Desktop development with C++" and "WinUI application
+   development"), CMake 3.25 or newer, and [vcpkg](https://github.com/microsoft/vcpkg), and set
+   `VCPKG_ROOT`.
+2. In PowerShell, from the repository folder, build the engines and libraries:
 
    ```powershell
    .\scripts\build-app-deps.ps1
    ```
 
-   The first run takes a while, because vcpkg builds the engines.
-2. Open `app\CpuLab.sln` in Visual Studio.
-3. Pick the `x64` platform and press F5.
+3. Open `app\CpuLab.sln` in Visual Studio, pick the `x64` platform and press F5 to try it.
+4. To install it on lab PCs, make the installer:
 
-This development build runs without installing anything: the Windows App SDK and the engine DLLs
-are copied beside `CpuLab.exe`. Do not hand it out; for lab PCs, build the installer:
+   ```powershell
+   .\scripts\package-msix.ps1
+   ```
 
-```powershell
-.\scripts\package-msix.ps1
-```
+   This puts a signed MSIX package, a classroom certificate and an install script in
+   `out\release`. Then follow part 4 of [docs/08-release.md](docs/08-release.md).
 
-It makes a signed MSIX package, a classroom certificate, an install script and a source zip in
-`out\release`. Windows installs Microsoft's Windows App SDK runtime separately. Step-by-step
-instructions, from a new PC to installed lab PCs, are in
-[docs/08-release.md](docs/08-release.md).
-
-The app is x64 only for now. It also runs on ARM64 Windows PCs through Windows' x64 emulation; a
-native ARM64 build waits on vcpkg's Unicorn package, which does not build for ARM64 Windows yet.
-
-## Build the libraries and tests on Windows
-
-You need Visual Studio 2022 (with "Desktop development with C++"), CMake 3.25 or newer, and
-[vcpkg](https://github.com/microsoft/vcpkg).
-
-```bat
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
-  -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
-
-Run these from a "Developer Command Prompt for VS 2022". vcpkg downloads and builds the engines
-the first time.
-
-## Build on Linux
+The core libraries, the tests and a terminal version of the DEBUG console also build on Linux:
 
 ```sh
 scripts/build-deps-linux.sh ~/cpulab-deps-src ~/cpulab-deps
 cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=~/cpulab-deps
 cmake --build build
 ctest --test-dir build --output-on-failure
-```
-
-Add `-DCPULAB_SANITIZE=ON` to build with AddressSanitizer and UndefinedBehaviorSanitizer.
-
-## Testing
-
-- `ctest` runs the unit tests, the acceptance checks, an end-to-end run of `cpulab-debug`, and
-  robustness tests that feed 300 broken inputs to each part (file reader, disassembler,
-  assembler, DEBUG console, debugger, Inside the CPU, number parsers). Set
-  `CPULAB_ROBUSTNESS_ITERATIONS=3000` for a longer run.
-- Coverage (GCC or Clang): configure with `-DCPULAB_COVERAGE=ON`, run `ctest`, then
-  `gcovr -r . build-cov --filter 'core/|inspect/|platform/|viewmodel/|tools/'`.
-- Fuzzing (Clang): configure with `-DCMAKE_CXX_COMPILER=clang++ -DCPULAB_FUZZ=ON
-  -DCPULAB_BUILD_TESTS=OFF`, then run for example `build-fuzz/fuzz/fuzz_assembler corpus/
-  -max_total_time=300`. Targets: `fuzz_inspector`, `fuzz_disassembler`, `fuzz_assembler`,
-  `fuzz_console`, `fuzz_debugger`, `fuzz_insidecpu`, `fuzz_parsers`.
-- The Windows app is tested by hand with [docs/06-manual-tests.md](docs/06-manual-tests.md).
-
-## Try the DEBUG console
-
-```sh
 ./build/tools/cpulab-debug x86-16
 ```
 
-Then type `A`, a few instructions such as `MOV AX,1234`, an empty line, then `R`, `T` and `U`.
-`BACK` undoes the last step. `?` lists all commands.
+## Documentation and lab sheets
 
-## What the sandbox can run
+| Document | For |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Students and lecturers: how to use every page |
+| [Lab sheets](docs/labs/README.md) | Seven lab sheets for Sistem Mikroprosesor, from registers to the Inside the CPU page |
+| [Building and releasing](docs/08-release.md) | Lab technicians and anyone building CPU Lab |
+| [Manual tests](docs/06-manual-tests.md) | Checking the Windows app by hand, including classroom scenarios |
+| [Architecture](docs/02-architecture.md) | Developers: how the code is organised |
 
-The disassembler understands every modern x86 extension, including AVX-512. The sandbox can
-run up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512 instructions are shown and
-explained but not run, because the Unicorn engine does not support them yet.
+## Known limits
+
+- The sandbox runs x86 up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512
+  instructions are shown and explained, but not run.
+- In the DEBUG console, `A` does not accept `DB` or `DW`, and `E` needs its bytes on the same
+  line.
+- The app is in English only for now.
+
+## For developers
+
+The code is in layers, each depending only on the ones before it:
+
+| Folder | What it does |
+| --- | --- |
+| `core/` | Assembler, disassembler, sandboxed CPU, DEBUG console and the Inside the CPU teaching models (no operating system calls) |
+| `inspect/` | The File Inspector: formats, headers, strings, search and entropy |
+| `platform/` | Reads the real processor and keeps the settings |
+| `viewmodel/` | Everything the screens show, without any Windows code, so it is tested on every platform |
+| `app/` | The Windows app (C++/WinRT, WinUI 3) |
+| `tools/cpulab-debug` | The terminal version of the DEBUG console |
+| `tests/`, `fuzz/` | GoogleTest suites, acceptance checks, robustness tests and libFuzzer targets |
+
+`ctest` runs the unit tests, the acceptance checks and the robustness tests. Add
+`-DCPULAB_SANITIZE=ON` when configuring to build with AddressSanitizer and
+UndefinedBehaviorSanitizer. The Windows app is tested by hand with
+[docs/06-manual-tests.md](docs/06-manual-tests.md). The requirements are in
+[docs/01-requirements.md](docs/01-requirements.md).
+
+## How it is built
+
+CPU Lab is written in C++. The Windows app uses WinUI 3 and the Windows App SDK. It uses three
+open-source engines: [Keystone](https://www.keystone-engine.org/) to assemble,
+[Capstone](https://www.capstone-engine.org/) to disassemble and
+[Unicorn](https://www.unicorn-engine.org/) to run code in the sandbox. Tests use GoogleTest.
 
 ## Licence
 
-GPL-2.0-only, because CPU Lab links Unicorn and Keystone, which are GPL-2.0.
-Capstone is BSD-3-Clause. GoogleTest is BSD-3-Clause.
+CPU Lab is free software under the GNU General Public License, version 2 only (GPL-2.0-only),
+because it links Unicorn and Keystone, which are GPL-2.0. See [LICENSE](LICENSE) and
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
