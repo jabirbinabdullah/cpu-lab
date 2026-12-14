@@ -110,7 +110,11 @@
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(CpuLabDeps)lib;$(CpuLabDeps)lib\engines;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalDependencies>cpulab_viewmodel.lib;cpulab_inspect.lib;cpulab_platform.lib;cpulab_core.lib;capstone.lib;keystone.lib;unicorn.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <CETCompat>true</CETCompat>
+      <!-- Not marked CET-compatible on purpose. Unicorn, the CPU engine, runs the student's program as
+           machine code it writes at run time and leaves it with longjmp. With Intel CET's shadow stack
+           turned on, Windows checks every longjmp against the shadow stack, rejects Unicorn's, and
+           closes the app (0xC0000409, FAST_FAIL_INVALID_SET_OF_CONTEXT): pressing Step crashed. -->
+      <CETCompat>false</CETCompat>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">

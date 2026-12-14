@@ -126,6 +126,11 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item -Recurse "$($exe.DirectoryName)\*" dist\
           Get-ChildItem dist -Include *.pdb,*.ilk,*.exp,*.lib -Recurse | Remove-Item
+          # Classroom PCs have no Visual Studio, so nothing may need its debug runtime.
+          $debugOnly = Get-ChildItem dist -Include *.exe,*.dll -Recurse | Where-Object {
+            [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($_.FullName)) -match '(?i)vcruntime140d\.dll|msvcp140d\.dll|ucrtbased\.dll'
+          }
+          if ($debugOnly) { throw "These files need Visual Studio's debug runtime: $($debugOnly.Name -join ', ')" }
       - uses: actions/upload-artifact@v4
         with:
           name: CpuLab-win-x64
