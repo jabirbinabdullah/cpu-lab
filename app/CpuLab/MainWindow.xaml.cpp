@@ -51,17 +51,23 @@ void MainWindow::InitializeComponent() {
             self->updateCaptionButtons();
         }
     });
-    // This event comes on a background thread, so hop back to the window's thread first.
-    contrastRevoker_ =
-        accessibility_.HighContrastChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
-            if (auto self = weak.get()) {
-                self->DispatcherQueue().TryEnqueue([weak] {
-                    if (auto again = weak.get()) {
-                        again->updateCaptionButtons();
-                    }
-                });
-            }
-        });
+    // Desktop WinUI 3 windows have no CoreWindow, so HighContrastChanged fails with 0x80070490;
+    // ActualThemeChanged above still updates the caption buttons when a contrast theme toggles.
+    try {
+        // This event comes on a background thread, so hop back to the window's thread first.
+        contrastRevoker_ =
+            accessibility_.HighContrastChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
+                if (auto self = weak.get()) {
+                    self->DispatcherQueue().TryEnqueue([weak] {
+                        if (auto again = weak.get()) {
+                            again->updateCaptionButtons();
+                        }
+                    });
+                }
+            });
+    } catch (winrt::hresult_error const&) {
+        // Ignore: ActualThemeChanged above handles contrast changes on desktop WinUI 3.
+    }
 
     Closed([weak = get_weak()](auto&&, auto&&) {
         if (auto self = weak.get()) {
