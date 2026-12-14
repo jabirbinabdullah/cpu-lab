@@ -45,19 +45,44 @@ function Show-Crash([string]$when) {
     $dump = Get-ChildItem $dumps -Filter *.dmp -ErrorAction SilentlyContinue | Select-Object -First 1
     $cdb = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\cdb.exe'
     if ($dump -and (Test-Path $cdb)) {
-        $pdbDirs = foreach ($root in $SymbolRoots) {
-            if (Test-Path $root) {
-                Get-ChildItem $root -Recurse -Filter *.pdb -ErrorAction SilentlyContinue |
-                    ForEach-Object { $_.DirectoryName }
-            }
-        }
-        $symbols = (@($pdbDirs | Sort-Object -Unique) + 'srv*C:\symcache*https://msdl.microsoft.com/download/symbols') -join ';'
+        $symbols = Get-Symbols
         Write-Host "--- Call stack from $($dump.Name)"
         & $cdb -z $dump.FullName -y $symbols -lines -c '.exr -1; .ecxr; kn 40; !analyze -v; q' | Out-Host
     } else {
         Write-Host "    (No crash dump or no Windows debugger, so no call stack.)"
     }
     throw "CpuLab.exe crashed $when."
+}
+
+function Get-Symbols {
+    $pdbDirs = foreach ($root in $SymbolRoots) {
+        if (Test-Path $root) {
+            Get-ChildItem $root -Recurse -Filter *.pdb -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.DirectoryName }
+        }
+    }
+    (@($pdbDirs | Sort-Object -Unique) + 'srv*C:\symcache*https://msdl.microsoft.com/download/symbols') -join ';'
+}
+
+function Show-Hang([string]$when, $failure) {
+    $process.Refresh()
+    Write-Host "!!! CpuLab.exe is still running $when, but its window did not answer (responding: $($process.Responding))."
+    Write-Host "    UI Automation said: $failure"
+    $cdb = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\cdb.exe'
+    if (Test-Path $cdb) {
+        Write-Host '--- What each thread of CpuLab.exe is doing'
+        & $cdb -pv -p $process.Id -y (Get-Symbols) -lines -c '~*kn 30; q' | Out-Host
+        $dump = Get-ChildItem $dumps -Filter *.dmp -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($dump) {
+            Write-Host "--- Windows wrote a crash dump ($($dump.Name)), so the app did crash"
+            & $cdb -z $dump.FullName -y (Get-Symbols) -lines -c '.exr -1; .ecxr; kn 40; !analyze -v; q' | Out-Host
+        }
+    }
+    Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -match 'CpuLab' } |
+        ForEach-Object { Write-Host "--- $($_.ProviderName) event $($_.Id)"; Write-Host $_.Message }
+    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    throw "CpuLab.exe stopped responding $when."
 }
 
 function Assert-Running([string]$when) {
@@ -88,10 +113,13 @@ function Press($window, [string]$name) {
     try {
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     } catch {
-        # If the app crashes while handling the press, UI Automation loses the button.
-        Start-Sleep -Seconds 2
+        # If the app crashes or stops responding while handling the press, UI Automation loses
+        # the button. Windows can take a while to write a crash dump before the app closes.
+        $failure = $_
+        $until = (Get-Date).AddSeconds(45)
+        while (-not $process.HasExited -and (Get-Date) -lt $until) { Start-Sleep -Seconds 1 }
         if ($process.HasExited) { Show-Crash "when $name was pressed" }
-        throw
+        Show-Hang "after $name was pressed" $failure
     }
 }
 
