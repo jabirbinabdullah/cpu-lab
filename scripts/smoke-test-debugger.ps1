@@ -85,7 +85,14 @@ function Press($window, [string]$name) {
         Write-Host "    ($name is turned off right now, so it is skipped)"
         return
     }
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    try {
+        $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    } catch {
+        # If the app crashes while handling the press, UI Automation loses the button.
+        Start-Sleep -Seconds 2
+        if ($process.HasExited) { Show-Crash "when $name was pressed" }
+        throw
+    }
 }
 
 function Select-Mode($window, [string]$mode) {
