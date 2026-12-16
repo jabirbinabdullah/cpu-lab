@@ -10,8 +10,8 @@ menjalankan pipeline, melakukan prediksi, dan memakai cache.
 Program dijalankan di dalam sandbox, yaitu CPU tersimulasi di dalam CPU Lab. Apa pun yang Anda
 ketik, program itu tidak dapat mengubah file Anda atau merusak PC.
 
-Buka CPU Lab dari menu Start. Menu di sebelah kiri berisi empat halaman, dan Settings di bagian
-bawah.
+Buka CPU Lab dari menu Start. Menu di sebelah kiri berisi empat halaman, serta About dan Settings
+di bagian bawah.
 
 ## Debugger
 
@@ -129,6 +129,12 @@ dijelaskan, tetapi tidak dijalankan.)
   Windows juga didukung.
 
 Pengaturan disimpan untuk setiap akun Windows.
+
+## About
+
+Halaman About menampilkan versi CPU Lab, perangkat lunak yang menjadi dasarnya, lisensinya, dan cara
+menghubungi pembuatnya. Untuk melaporkan masalah atau mengusulkan ide, tekan **Report a problem or
+suggest an idea**: tombol ini membuka halaman GitHub CPU Lab di browser Anda.
 
 ## Keyboard
 

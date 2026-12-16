@@ -4,7 +4,7 @@
 Tujuh lembar praktikum, masing-masing untuk satu sesi sekitar 90 menit. Mahasiswa bekerja
 berpasangan di PC laboratorium yang sudah terpasang CPU Lab. Setiap lembar menjelaskan apa yang
 harus diketik, berisi tabel yang harus diisi, dan diakhiri dengan pertanyaan. Setiap nilai yang
-diharapkan sudah diperiksa di DEBUG console atau model Inside the CPU pada CPU Lab (versi 0.8.0).
+diharapkan sudah diperiksa di DEBUG console atau model Inside the CPU pada CPU Lab (versi 1.0.0).
 
 | Praktikum | Topik | Halaman CPU Lab |
 | --- | --- | --- |

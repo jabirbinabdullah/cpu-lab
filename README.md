@@ -78,6 +78,7 @@ ctest --test-dir build --output-on-failure
 | --- | --- |
 | [User guide](docs/user-guide.md) | Students and lecturers: how to use every page |
 | [Lab sheets](docs/labs/README.md) | Seven lab sheets for Sistem Mikroprosesor, from registers to the Inside the CPU page |
+| [Panduan pengguna](docs/id/user-guide.md), [lembar praktikum](docs/id/labs/README.md) | The user guide and lab sheets in Bahasa Indonesia |
 | [Building and releasing](docs/08-release.md) | Lab technicians and anyone building CPU Lab |
 | [Manual tests](docs/06-manual-tests.md) | Checking the Windows app by hand, including classroom scenarios |
 | [Architecture](docs/02-architecture.md) | Developers: how the code is organised |
@@ -88,7 +89,7 @@ ctest --test-dir build --output-on-failure
   instructions are shown and explained, but not run.
 - In the DEBUG console, `A` does not accept `DB` or `DW`, and `E` needs its bytes on the same
   line.
-- The app is in English only for now.
+- The app is in English only for now. The user guide and lab sheets are also in Bahasa Indonesia.
 
 ## For developers
 

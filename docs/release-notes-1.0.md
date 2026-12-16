@@ -19,7 +19,8 @@ inside program files, and watch a modern CPU pipeline, predict, cache and run ou
   cache, step by step.
 - **CPU Info:** the real processor and its features, and which ones the sandbox can run.
 - Keyboard and Narrator support, text size for projectors, light and dark colours.
-- A user guide and seven lab sheets (`docs/user-guide.md`, `docs/labs/`).
+- A user guide and seven lab sheets in English (`docs/user-guide.md`, `docs/labs/`) and in
+  Bahasa Indonesia (`docs/id/`).
 
 ## Install
 
@@ -36,7 +37,7 @@ version through Windows' emulation.
 - The sandbox runs x86 up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512 are shown
   and explained but not run.
 - In the DEBUG console, `A` does not take `DB` or `DW`, and `E` needs its bytes on the same line.
-- English only for now.
+- The app itself is in English; the user guide and lab sheets are also in Bahasa Indonesia.
 - Not built yet: presentation mode, saving a whole session, export for lab reports, movable
   panels, more cache and out-of-order settings (see `docs/06-manual-tests.md`, section 6).
 
