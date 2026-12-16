@@ -32,7 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        # A third-party package list on GitHub's PC (packages.microsoft.com) sometimes refuses
+        # the refresh; Ubuntu's own lists are enough for Ninja, so carry on.
+        run: |
+          sudo apt-get update || echo "Some package lists could not be refreshed; continuing."
+          sudo apt-get install -y ninja-build
       - name: Cache engines
         id: deps
         uses: actions/cache@v4
