@@ -4,6 +4,7 @@
 #include "cpulab/core/NumberTools.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <deque>
 #include <limits>

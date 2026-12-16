@@ -15,8 +15,8 @@ struct InspectorPage : InspectorPageT<InspectorPage> {
     void InitializeComponent();
 
     void OnOpen(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-    void OnDragOver(IInspectable const&, Microsoft::UI::Xaml::DragEventArgs const& args);
-    fire_and_forget OnDrop(IInspectable const&, Microsoft::UI::Xaml::DragEventArgs const& args);
+    void OnFileDragOver(IInspectable const&, Microsoft::UI::Xaml::DragEventArgs const& args);
+    fire_and_forget OnFileDrop(IInspectable const&, Microsoft::UI::Xaml::DragEventArgs const& args);
     void OnOffsetItemClick(IInspectable const&,
                            Microsoft::UI::Xaml::Controls::ItemClickEventArgs const& args);
     void OnStringClick(IInspectable const&,

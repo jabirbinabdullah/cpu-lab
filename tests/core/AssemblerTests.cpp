@@ -2,6 +2,7 @@
 #include "cpulab/core/Assembler.hpp"
 #include "cpulab/core/Disassembler.hpp"
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 namespace cpulab {
@@ -28,6 +29,23 @@ TEST(Assembler, ReportsErrorsInPlainWords) {
     ASSERT_FALSE(bad.ok());
     EXPECT_NE(bad.error().find("Cannot assemble"), std::string::npos);
     EXPECT_FALSE(as.assemble("   ").ok());
+}
+
+// Found while writing the Phase 8 lab sheets: DEBUG users type hex with letters ("MOV AL,FF").
+// Keystone's hex option only read numbers made of the digits 0-9.
+TEST(Assembler, HexNumbersWithLettersAssembleLikeDebug) {
+    Assembler as(Mode::X86_16, {.hexNumbersByDefault = true});
+    EXPECT_EQ(*as.assemble("MOV AL,FF"), (Bytes{0xB0, 0xFF}));
+    EXPECT_EQ(*as.assemble("MOV AL,7F"), (Bytes{0xB0, 0x7F}));
+    EXPECT_EQ(*as.assemble("MOV AX,ABCD"), (Bytes{0xB8, 0xCD, 0xAB}));
+    EXPECT_EQ(*as.assemble("MOV AX,1234"), (Bytes{0xB8, 0x34, 0x12}));
+    EXPECT_EQ(*as.assemble("MOV BYTE PTR [BX+1A],C"), (Bytes{0xC6, 0x47, 0x1A, 0x0C}));
+    EXPECT_EQ(*as.assemble("ADC AL,BL"), (Bytes{0x10, 0xD8})) << "ADC is a word, not a number";
+    EXPECT_EQ(*as.assemble("LOCK ADD [BX],AL"), (Bytes{0xF0, 0x00, 0x07}));
+    EXPECT_EQ(*as.assemble("MOV AL,'F'"), (Bytes{0xB0, 'F'}))
+        << "a letter in quotes stays a letter";
+    EXPECT_EQ(*as.assemble("MOV AL,0FFh"), (Bytes{0xB0, 0xFF}));
+    EXPECT_EQ(*as.assemble("JMP 10A", 0x100), (Bytes{0xEB, 0x08}));
 }
 
 TEST(Assembler, RelativeJumpUsesAddress) {

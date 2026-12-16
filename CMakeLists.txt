@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 cmake_minimum_required(VERSION 3.25)
-project(cpu_lab VERSION 0.7.0 LANGUAGES C CXX)
+project(cpu_lab VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,12 @@ option(CPULAB_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 option(CPULAB_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer (GCC/Clang)" OFF)
 option(CPULAB_COVERAGE "Build with code coverage counters (GCC/Clang, for gcovr)" OFF)
 option(CPULAB_FUZZ "Build libFuzzer targets in fuzz/ (Clang only; turns on ASan and UBSan)" OFF)
+
+# windows.h (pulled in by Unicorn and others) defines min and max as macros, which breaks
+# std::min, std::max and std::numeric_limits<T>::max(). NOMINMAX turns those macros off.
+if(WIN32)
+  add_compile_definitions(NOMINMAX)
+endif()
 
 if(CPULAB_SANITIZE)
   if(MSVC)
@@ -65,12 +71,22 @@ foreach(engine capstone keystone unicorn)
   if(WIN32)
     # Fixed names, so the Visual Studio project can list them. On Windows the engines are DLLs:
     # copy them too, because CpuLab.exe needs them beside it.
-    install(FILES "${${engine}_LIBRARY}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines RENAME ${engine}.lib)
-    get_filename_component(engine_libdir "${${engine}_LIBRARY}" DIRECTORY)
-    file(GLOB engine_dlls "${engine_libdir}/../bin/${engine}*.dll")
-    install(FILES ${engine_dlls} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    # The Debug install gets the debug copies and every other configuration the release copies.
+    foreach(kind RELEASE DEBUG)
+      if(kind STREQUAL "DEBUG")
+        set(configs Debug)
+      else()
+        set(configs Release RelWithDebInfo MinSizeRel)
+      endif()
+      set(lib "${${engine}_LIBRARY_${kind}}")
+      install(FILES "${lib}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines RENAME ${engine}.lib
+        CONFIGURATIONS ${configs})
+      get_filename_component(engine_libdir "${lib}" DIRECTORY)
+      file(GLOB engine_dlls "${engine_libdir}/../bin/${engine}*.dll")
+      install(FILES ${engine_dlls} DESTINATION ${CMAKE_INSTALL_BINDIR} CONFIGURATIONS ${configs})
+    endforeach()
   else()
-    install(FILES "${${engine}_LIBRARY}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines)
+    install(FILES "${${engine}_LIBRARY_RELEASE}" DESTINATION ${CMAKE_INSTALL_LIBDIR}/engines)
   endif()
 endforeach()
 install(TARGETS cpulab-debug RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

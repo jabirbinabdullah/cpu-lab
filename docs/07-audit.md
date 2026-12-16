@@ -37,7 +37,7 @@ no access to the computer's files, network or devices; settings are saved atomic
 | # | Finding | Fix |
 |---|---|---|
 | W-1 | Opening a 100 MB file blocked the window for about 2 seconds (1.4 s to read and parse, 0.6 s for the entropy chart, measured in a Release build). Windows guidance is to keep the UI thread free. | The File Inspector now reads and examines the file on a background thread and shows "Opening...". A second open while one runs is ignored. The entropy chart is computed once, at open. |
-| W-2 | The Release build did not turn on Control Flow Guard, which Microsoft recommends for C++ apps. | Turned on (`<ControlFlowGuard>Guard</ControlFlowGuard>`). SDL checks and CET shadow stack were already on. |
+| W-2 | The Release build did not turn on Control Flow Guard, which Microsoft recommends for C++ apps. | Turned on in Phase 7, then turned off again in Phase 8 together with CET shadow stack: with either one on, Windows rejects the longjmp that Unicorn uses to leave the code it generates, and pressing Step closed the app. SDL checks stay on, and the student's program still runs only inside Unicorn's sandbox. CI's Debugger check keeps this from coming back. |
 | W-3 | Version numbers disagreed (0.1.0 in CMake, 0.5.0 in the app). | All five places now say 0.7.0; `CLAUDE.md` lists them. |
 
 Already in line with the guidelines: per-monitor DPI awareness (PerMonitorV2), long path
@@ -72,7 +72,7 @@ CPU Lab is GPL-2.0-only. Every engine it ships can be combined with that:
 
 | # | Finding | Fix |
 |---|---|---|
-| L-1 | The app did not carry the GPL text or the engines' notices, which the GPL (section 1) and the BSD licence ask for. | Added `THIRD-PARTY-NOTICES.md`; the build copies it and `LICENSE` next to `CpuLab.exe`; the About section names it. |
+| L-1 | The app did not carry the GPL text or the engines' notices, which the GPL (section 1) and the BSD licence ask for. | Added `THIRD-PARTY-NOTICES.md`; the build copies it and `LICENSE` next to `CpuLab.exe`; the About page shows both in full (Phase 8). |
 | L-2 | 13 build and project files had no licence line. | All files now start with an SPDX line. The vcpkg Keystone port file is marked MIT, as it is based on vcpkg's. |
 
 ## 5. Known limits and open questions
@@ -86,9 +86,13 @@ These are not fixed in Phase 7. Each has a reason.
    clear-cut. The safest choice is framework-dependent deployment: the signed MSIX installer
    (Phase 8) installs Microsoft's runtime as a separate system package. This is an
    engineering judgement, not legal advice.
+   *Phase 8: done. The MSIX package depends on Microsoft's runtime and does not contain it;
+   see `docs/08-release.md`, part 6.*
 2. **Source must be offered with copies.** Under GPL section 3, anyone who hands out the app
    must also offer its source. While the repository is private, give students the source
    with the app, or make the repository public before the first release.
+   *Phase 8: every release folder now includes `CpuLab-<version>-source.zip`. Making the
+   repository public is still the lecturer's choice.*
 3. **Spectre mitigation is off.** Turning it on needs the Spectre-mitigated libraries in
    Visual Studio. The app runs only the student's own code in a sandbox, so the risk is low.
    It can be turned on in Phase 8 if the lab PCs have those libraries.
@@ -97,6 +101,8 @@ These are not fixed in Phase 7. Each has a reason.
    thread changes how breakpoints and Stop work, so it is left for a later version.
 5. **The Windows build is not verified on a Windows PC yet.** CI on GitHub cannot run while
    the account's Actions budget is used up. The Phase 8 build and the manual tests cover this.
+   *Phase 8: still open. `scripts/package-msix.ps1` builds and checks the installer in one
+   command on the lecturer's PC; CI runs the same script once its budget allows.*
 6. **Requirements not built yet** are listed in `docs/06-manual-tests.md`, section 6.
 
 ## 6. How the checks were run

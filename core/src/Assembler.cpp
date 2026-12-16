@@ -4,12 +4,14 @@
 #include <keystone/keystone.h>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace cpulab {
 
 struct Assembler::Impl {
     ks_engine* engine = nullptr;
     std::string openError;
+    bool hexNumbers = false;
     ~Impl() {
         if (engine != nullptr) {
             ks_close(engine);
@@ -156,6 +158,104 @@ std::optional<std::string> explainBadInput(std::string_view text, bool x86) {
     }
     return std::nullopt;
 }
+
+bool isHexDigit(char c) {
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+}
+
+bool isWordChar(char c) {
+    return isHexDigit(c) || (c >= 'G' && c <= 'Z') || (c >= 'g' && c <= 'z') || c == '_' ||
+           c == '.' || c == '@' || c == '$';
+}
+
+bool equalsIgnoringCase(std::string_view a, std::string_view b) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? char(c - 'A' + 'a') : c; };
+        if (lower(a[i]) != lower(b[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// DEBUG reads every number as hex, so "MOV AL,FF" means 0xFF. Keystone's hex option only reads
+/// numbers that start with 0-9 and have no letters, so write each bare hex number in the operands
+/// as 0x... first. The mnemonic (and any LOCK/REP prefix) is left alone: ADC, ADD, DAA and DEC
+/// are words that look like hex. Text in quotes, and numbers written as 0FFh, stay as they are.
+std::string hexOperandsAsPrefixed(std::string_view text) {
+    std::string out;
+    out.reserve(text.size() + 16);
+    std::size_t i = 0;
+    while (i < text.size()) {
+        // The start of a statement: copy blanks, prefixes and the mnemonic unchanged.
+        bool mnemonicDone = false;
+        while (!mnemonicDone) {
+            while (i < text.size() && (text[i] == ' ' || text[i] == '\t')) {
+                out += text[i++];
+            }
+            const std::size_t start = i;
+            while (i < text.size() && isWordChar(text[i])) {
+                ++i;
+            }
+            const std::string_view word = text.substr(start, i - start);
+            out += word;
+            mnemonicDone = true;
+            for (const std::string_view prefix :
+                 {"lock", "rep", "repe", "repz", "repne", "repnz"}) {
+                if (equalsIgnoringCase(word, prefix)) {
+                    mnemonicDone = false;
+                }
+            }
+            if (word.empty()) {
+                break;
+            }
+        }
+        // The operands, up to the end of the statement.
+        char quote = '\0';
+        while (i < text.size()) {
+            const char c = text[i];
+            if (quote != '\0') {
+                out += c;
+                ++i;
+                if (c == quote) {
+                    quote = '\0';
+                }
+                continue;
+            }
+            if (c == '\'' || c == '"') {
+                quote = c;
+                out += c;
+                ++i;
+                continue;
+            }
+            if (c == ';' || c == '\n') {
+                out += c;
+                ++i;
+                break;
+            }
+            if (isWordChar(c)) {
+                std::size_t end = i;
+                bool allHex = true;
+                while (end < text.size() && isWordChar(text[end])) {
+                    allHex = allHex && isHexDigit(text[end]);
+                    ++end;
+                }
+                if (allHex) {
+                    out += "0x";
+                }
+                out += text.substr(i, end - i);
+                i = end;
+                continue;
+            }
+            out += c;
+            ++i;
+        }
+    }
+    return out;
+}
 } // namespace
 
 Assembler::Assembler(Mode mode, AssembleOptions options)
@@ -171,9 +271,7 @@ Assembler::Assembler(Mode mode, AssembleOptions options)
     }
     if (isX86(mode)) {
         std::size_t syntax = KS_OPT_SYNTAX_INTEL;
-        if (options.hexNumbersByDefault) {
-            syntax |= KS_OPT_SYNTAX_RADIX16;
-        }
+        impl_->hexNumbers = options.hexNumbersByDefault;
         ks_option(impl_->engine, KS_OPT_SYNTAX, syntax);
     }
 }
@@ -193,10 +291,11 @@ Expected<Bytes> Assembler::assemble(std::string_view text, Address address) cons
     if (const auto problem = explainBadInput(text, isX86(mode_))) {
         return Error{std::string("Cannot assemble \"") + source + "\": " + *problem};
     }
+    const std::string input = impl_->hexNumbers ? hexOperandsAsPrefixed(text) : source;
     unsigned char* encoding = nullptr;
     std::size_t size = 0;
     std::size_t statements = 0;
-    if (ks_asm(impl_->engine, source.c_str(), address, &encoding, &size, &statements) != 0) {
+    if (ks_asm(impl_->engine, input.c_str(), address, &encoding, &size, &statements) != 0) {
         return Error{std::string("Cannot assemble \"") + source +
                      "\": " + ks_strerror(ks_errno(impl_->engine))};
     }

@@ -1,4 +1,4 @@
-# CPU Lab: Manual Tests (Phases 6 and 7)
+# CPU Lab: Manual Tests (Phases 6 to 8)
 
 These steps check the Windows app by hand, on a real Windows 10 or 11 PC. The automated tests
 (`ctest`) already check the engines, the file reader and every page's data. These manual steps
@@ -7,7 +7,8 @@ the projector.
 
 How to use this sheet:
 
-- Build and start CPU Lab (see "Build the Windows app" in the README).
+- Install CPU Lab with its installer (`docs/08-release.md`, parts 3 and 4) and start it from
+  the Start menu. Sections 1 to 5 can also be run from a Visual Studio build (part 2).
 - Do each test in order. Write **Pass**, **Fail** or **Not built** in the Result column.
 - For a Fail, write down what you saw. A screenshot helps.
 
@@ -68,14 +69,14 @@ hits). The page takes at most 64 reads, so either way works; the automated tests
 | M25 | F-CLS1, F-UI2 | **Lecture on a projector.** Connect a projector (or set Windows scaling to 150%). In **Settings**, set Editor text size to 24 and try each Colours choice. Then turn on Windows high contrast (Left Alt + Left Shift + Print Screen). | Code and registers are readable from the back of the room. Every page stays readable in high contrast, with no hidden text. | |
 | M26 | F-UI4, Q6 | **Keyboard only.** Unplug the mouse. Move through every page with Tab, Shift+Tab, arrows, Enter, Space, F5, F7, F10, Shift+F11. | Every button and box can be reached and used. Focus is always visible. | |
 | M27 | Q6 | **Screen reader.** Turn on Narrator (Ctrl + Windows + Enter). Visit each page and step once in the Debugger and in Inside the CPU. | Narrator reads each control's name, the new register values and the "What is happening" text. | |
-| M28 | Q3 | **Lab PC without admin rights or internet.** Copy the app folder to a student account, unplug the network, and start CPU Lab. | It starts and every page works. | |
+| M28 | Q3 | **Lab PC without admin rights or internet.** Install CPU Lab once as an administrator (M36), then sign in to a student account that has no admin rights, unplug the network, and start CPU Lab from the Start menu. | It starts and every page works. | |
 | M29 | Q1 | **Older lab PC.** Start CPU Lab on Windows 10 version 1809 or newer. | It starts and every page works. | |
 | M30 | Q5 | **Speed.** In the Debugger, hold F10 for a few seconds. | Every panel keeps up (each step under 50 ms; no visible lag). | |
 | M31 | Q5, Q2 | **Large file.** In the File Inspector, open a file of about 100 MB (for example a game or installer). While it opens, move the window and click Debugger. | The window keeps responding and shows "Opening...". The file appears after a few seconds. | |
 | M32 | Q6 | **Find shortcut.** Open a file in the File Inspector and press Ctrl+F. | The Search tab opens and the search box has focus. | |
 | M33 | Q6 | **Title bar in high contrast.** Turn on a Windows contrast theme while CPU Lab is open, then turn it off again. | The minimise, maximise and close buttons stay visible in both. | |
 | M34 | Q4, S3 | **Runaway program.** In the Debugger, assemble a loop that prints with INT 21h AH=02 forever and press F5. | It stops with "the program printed more than 1024 KB of text". The app keeps working. | |
-| M35 | Q9 | **Licence files.** Look in the folder that holds CpuLab.exe, then open Settings, About. | LICENSE and THIRD-PARTY-NOTICES.md are there, and About names them. | |
+| M35 | Q9 | **Licence files and About page.** Look in the release folder. Then open **About** at the bottom of the menu, click both contact links, and open both "Read" sections. | LICENSE, THIRD-PARTY-NOTICES.md and the source zip are in the release folder. About shows the version, credits and licence; the links open CPU Lab's GitHub pages in the browser; the two sections show the full GPL and the notices. | |
 
 ## 6. Requirements not built yet
 
@@ -92,14 +93,29 @@ their manual tests are marked **Not built** for now. They are listed so nothing 
 | F-UA8 | Cache settings: size, line size, any associativity, replacement rule, write policy | Must | Direct-mapped or 2-way, LRU, fixed size |
 | F-UA12 | Core presets "Simple 5-stage RISC" and "Modern out-of-order core" | Must | Not yet |
 | Q1 | Runs on ARM64 PCs | Must | x64 only (the Unicorn engine has no ARM64 Windows build); ARM64 PCs can run the x64 app through Windows emulation |
-| Q8 | Signed MSIX installer | Must | Planned for Phase 8 |
 | F-CLS4 | Bahasa Indonesia user interface | Should | English only |
 | F-REG5 | XMM/YMM and NEON registers | Should | Not shown yet |
 | F-UA6, F-UA10, F-UA11 | gshare and branch target buffer, micro-ops view, compare two runs | Should | gshare exists in the engine only |
 | F-UI3 | Saved layouts | Should | Not yet |
-| F-CLS6, F-REG6, F-UA13 | Guided labs, x87 stack, MESI | Could | Not yet |
+| F-CLS6, F-REG6, F-UA13 | Guided labs in the app, x87 stack, MESI | Could | Lab sheets as documents in `docs/labs/`; not inside the app |
 
-## 7. Results
+## 7. Installer (Phase 8)
+
+Use a lab PC (or a virtual machine) where CPU Lab and Microsoft's Windows App SDK runtime have
+never been installed. GitHub runs M37, M38 (first part) and M41 on every build; the rest need a
+real PC. Follow `docs/08-release.md`, part 4.
+
+| ID | Checks | Steps | Expected result | Result |
+|---|---|---|---|---|
+| M36 | Q8 | Copy the installer folder **without** its `Dependencies` folder and run `Install-CpuLab.ps1` as an administrator. | It installs the certificate, then stops with a clear message that the Dependencies folder is missing. CPU Lab is not installed. | |
+| M37 | Q8 | Copy the whole folder, with `Dependencies`, and run the script again. Unplug the network first. | It installs Microsoft's packages and CPU Lab without the internet, and prints that it finished. | |
+| M38 | Q8, Q3 | Open the Start menu and type `CPU Lab`. Start it. Then sign in as a second, standard user and do the same. | CPU Lab is in both accounts' Start menus with its icon, and starts without asking for anything. The About page shows the version from the release folder's name. | |
+| M39 | Q8 | Run the script without admin rights (a normal PowerShell window). | It stops at once with a message that it needs "Run as administrator". | |
+| M40 | Q8 | Build a newer version (change the version, Part 3), and run its script on the same PC. | The new version replaces the old one. Settings made in the old version are kept. | |
+| M41 | Q8 | Run the script with `-Uninstall`. | CPU Lab is gone from every account's Start menu. Microsoft's runtime stays (other apps may use it). | |
+| M42 | Q8 | Double-click the `.msix` on a PC that does **not** trust the classroom certificate. | Windows refuses it and names the publisher as not trusted. This shows the package is signed. | |
+
+## 8. Results
 
 | Date | Tester | PC and Windows version | Passed | Failed | Not built | Notes |
 |---|---|---|---|---|---|---|

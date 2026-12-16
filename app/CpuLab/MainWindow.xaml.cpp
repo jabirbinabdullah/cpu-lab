@@ -6,6 +6,7 @@
 #include "MainWindow.g.cpp"
 #endif
 
+#include "AboutPage.xaml.h"
 #include "CpuInfoPage.xaml.h"
 #include "DebuggerPage.xaml.h"
 #include "InsideCpuPage.xaml.h"
@@ -51,22 +52,29 @@ void MainWindow::InitializeComponent() {
             self->updateCaptionButtons();
         }
     });
-    // This event comes on a background thread, so hop back to the window's thread first.
-    contrastRevoker_ =
-        accessibility_.HighContrastChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
-            if (auto self = weak.get()) {
-                self->DispatcherQueue().TryEnqueue([weak] {
-                    if (auto again = weak.get()) {
-                        again->updateCaptionButtons();
-                    }
-                });
-            }
-        });
+    // Windows sends this when a contrast theme is turned on or off. It comes on a background
+    // thread, so hop back to the window's thread first. If Windows refuses the event, CPU Lab
+    // still starts; the title bar buttons then follow the theme at the next restart.
+    try {
+        uiSettings_ = Windows::UI::ViewManagement::UISettings();
+        colorsRevoker_ =
+            uiSettings_.ColorValuesChanged(auto_revoke, [weak = get_weak()](auto&&, auto&&) {
+                if (auto self = weak.get()) {
+                    self->DispatcherQueue().TryEnqueue([weak] {
+                        if (auto again = weak.get()) {
+                            again->updateCaptionButtons();
+                        }
+                    });
+                }
+            });
+    } catch (hresult_error const&) {
+        colorsRevoker_ = {};
+    }
 
     Closed([weak = get_weak()](auto&&, auto&&) {
         if (auto self = weak.get()) {
             self->rememberSize();
-            self->contrastRevoker_.revoke();
+            self->colorsRevoker_.revoke();
         }
         auto& s = AppState::instance();
         s.themeChanged = nullptr;
@@ -97,6 +105,8 @@ void MainWindow::OnNavSelectionChanged(
         ContentFrame().Navigate(xaml_typename<CpuLab::InsideCpuPage>());
     } else if (tag == L"cpuinfo") {
         ContentFrame().Navigate(xaml_typename<CpuLab::CpuInfoPage>());
+    } else if (tag == L"about") {
+        ContentFrame().Navigate(xaml_typename<CpuLab::AboutPage>());
     }
 }
 
@@ -107,10 +117,21 @@ void MainWindow::applyTheme(Theme theme) {
     updateCaptionButtons();
 }
 
+bool MainWindow::highContrastOn() {
+    try {
+        if (!accessibility_) {
+            accessibility_ = Windows::UI::ViewManagement::AccessibilitySettings();
+        }
+        return accessibility_.HighContrast();
+    } catch (hresult_error const&) {
+        return false; // cannot tell; the app's own colours are the safe default
+    }
+}
+
 void MainWindow::updateCaptionButtons() {
     // With our own title bar, the minimise/maximise/close glyphs must match the theme by hand.
     auto bar = AppWindow().TitleBar();
-    if (accessibility_.HighContrast()) {
+    if (highContrastOn()) {
         // A contrast theme picks its own colours; ours could make the buttons unreadable.
         bar.ButtonForegroundColor(nullptr);
         bar.ButtonHoverForegroundColor(nullptr);

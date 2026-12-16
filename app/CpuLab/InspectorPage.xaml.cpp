@@ -69,14 +69,14 @@ void InspectorPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
     }
 }
 
-void InspectorPage::OnDragOver(IInspectable const&, DragEventArgs const& args) {
+void InspectorPage::OnFileDragOver(IInspectable const&, DragEventArgs const& args) {
     if (args.DataView().Contains(dt::StandardDataFormats::StorageItems())) {
         args.AcceptedOperation(dt::DataPackageOperation::Copy);
         args.DragUIOverride().Caption(L"Inspect this file");
     }
 }
 
-fire_and_forget InspectorPage::OnDrop(IInspectable const&, DragEventArgs const& args) {
+fire_and_forget InspectorPage::OnFileDrop(IInspectable const&, DragEventArgs const& args) {
     auto strong = get_strong();
     auto view = args.DataView();
     if (!view.Contains(dt::StandardDataFormats::StorageItems())) {

@@ -15,6 +15,7 @@
 #include "cpulab/viewmodel/InsideCpuViewModel.hpp"
 #include "cpulab/viewmodel/InspectorViewModel.hpp"
 
+#include <algorithm>
 #include <array>
 #include <string>
 
