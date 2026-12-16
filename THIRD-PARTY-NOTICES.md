@@ -20,6 +20,17 @@ of the GPL asks.
 | [Windows App SDK](https://github.com/microsoft/WindowsAppSDK) | 2.7.2 | Windows user interface (WinUI 3) | Microsoft licence terms for the redistributable runtime |
 | [C++/WinRT](https://github.com/microsoft/cppwinrt) | 2.0.250303.1 | C++ access to Windows APIs (headers only) | MIT |
 
+## Beside CPU Lab in the installer folder
+
+The installer folder's `Dependencies` folder holds Microsoft's own packages, unchanged, which
+Windows installs as shared system packages that other apps use too. They are not part of CPU Lab
+and are not under the GPL.
+
+| Package | What it is | Licence |
+|---|---|---|
+| `Microsoft.VCLibs.140.00` (and `.UWPDesktop` where needed) | Microsoft Visual C++ runtime | Microsoft licence terms for the Visual C++ redistributable |
+| `Microsoft.WindowsAppRuntime.2` | Windows App SDK runtime | Microsoft licence terms for the Windows App SDK redistributable runtime |
+
 CPU Lab changes Keystone with the patches in `vcpkg-overlay/keystone/`:
 
 - `0001-fix-gcc15.patch` and `0002-fix-cmake4.patch`: build fixes for newer compilers.

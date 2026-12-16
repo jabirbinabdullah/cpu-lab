@@ -9,8 +9,8 @@
     certificate). It:
       1. Trusts the classroom certificate (Local Computer > Trusted People), so Windows accepts
          the package. Only this certificate's packages are trusted, nothing else.
-      2. Checks that Microsoft's Windows App SDK runtime (2.x) is installed. If it is not, it runs
-         Microsoft's runtime installer when one is in this folder, or says where to get it.
+      2. Installs Microsoft's packages that CPU Lab needs (the Visual C++ runtime and the Windows
+         App SDK runtime) from the Dependencies folder, unless the PC already has them.
       3. Installs CPU Lab for all users of the PC (and for you straight away).
 
     To remove CPU Lab later, add -Uninstall.
@@ -76,33 +76,35 @@ if (Test-Path $cer) {
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
 }
 
-# 2. Microsoft's Windows App SDK runtime
-Say "Checking Microsoft's Windows App SDK runtime ($minRuntime or newer)"
+# 2. Microsoft's packages that CPU Lab needs. Windows installs each only if the PC does not
+#    already have it (or a newer one).
+$deps = @(Get-ChildItem (Join-Path $here 'Dependencies') -Recurse -Include *.appx, *.msix -ErrorAction SilentlyContinue |
+    ForEach-Object { $_.FullName })
 function Test-Runtime {
     $found = Get-AppxPackage -AllUsers -Name $runtimeName |
         Where-Object { $_.Architecture -eq 'X64' -and [version]$_.Version -ge $minRuntime }
     return [bool]$found
 }
-if (-not (Test-Runtime)) {
-    $installer = Get-ChildItem $here -Filter 'windowsappruntimeinstall-x64*.exe' | Select-Object -First 1
-    if (-not $installer) {
-        Stop-With @"
-Microsoft's Windows App SDK runtime is not installed on this PC.
-  1. On Microsoft's "Latest Windows App SDK downloads" page, find version $($minRuntime.ToString(3)) or newer (2.x)
-     and download "Installer (x64)" (windowsappruntimeinstall-x64.exe).
-  2. Put that file in this folder: $here
-  3. Run this script again.
+$hasRuntimeFile = [bool]($deps | Where-Object { (Split-Path $_ -Leaf) -like "$runtimeName*" })
+if (-not (Test-Runtime) -and -not $hasRuntimeFile) {
+    Stop-With @"
+Microsoft's Windows App SDK runtime ($($minRuntime.ToString(3)) or newer) is not installed on this PC,
+and the Dependencies folder that comes with CPU Lab is missing. Copy the whole CPU Lab folder
+again, including Dependencies, and run this script again.
 "@
-    }
-    Say "Installing Microsoft's runtime with $($installer.Name)"
-    $p = Start-Process -FilePath $installer.FullName -ArgumentList '--quiet' -Wait -PassThru
-    if ($p.ExitCode -ne 0 -or -not (Test-Runtime)) {
-        Stop-With "Microsoft's runtime installer did not finish (exit code $($p.ExitCode)). Is it version $($minRuntime.ToString(3)) or newer?"
-    }
+}
+if ($deps) {
+    Say "Microsoft's packages that CPU Lab needs: $(($deps | ForEach-Object { Split-Path $_ -Leaf }) -join ', ')"
 }
 
 # 3. CPU Lab for every user, and for this user now
 Say "Installing $($msix.Name) for all users"
-Add-AppxProvisionedPackage -Online -PackagePath $msix.FullName -SkipLicense | Out-Null
-Add-AppxPackage -Path $msix.FullName -ForceUpdateFromAnyVersion
+if ($deps) {
+    Add-AppxProvisionedPackage -Online -PackagePath $msix.FullName -DependencyPackagePath $deps -SkipLicense | Out-Null
+    Add-AppxPackage -Path $msix.FullName -DependencyPath $deps -ForceUpdateFromAnyVersion
+} else {
+    Add-AppxProvisionedPackage -Online -PackagePath $msix.FullName -SkipLicense | Out-Null
+    Add-AppxPackage -Path $msix.FullName -ForceUpdateFromAnyVersion
+}
+if (-not (Test-Runtime)) { Stop-With "CPU Lab was installed, but Microsoft's Windows App SDK runtime $($minRuntime.ToString(3)) is still missing." }
 Write-Host 'CPU Lab is installed. Students find it in the Start menu.' -ForegroundColor Green

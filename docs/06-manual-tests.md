@@ -102,12 +102,13 @@ their manual tests are marked **Not built** for now. They are listed so nothing 
 ## 7. Installer (Phase 8)
 
 Use a lab PC (or a virtual machine) where CPU Lab and Microsoft's Windows App SDK runtime have
-never been installed. Follow `docs/08-release.md`, part 4.
+never been installed. GitHub runs M37, M38 (first part) and M41 on every build; the rest need a
+real PC. Follow `docs/08-release.md`, part 4.
 
 | ID | Checks | Steps | Expected result | Result |
 |---|---|---|---|---|
-| M36 | Q8 | Run `Install-CpuLab.ps1` as an administrator **without** Microsoft's runtime installer in the folder. | It installs the certificate, then stops with a clear message that names the runtime version and where to download it. Nothing else is installed. | |
-| M37 | Q8 | Put `windowsappruntimeinstall-x64.exe` in the folder and run the script again. | It installs the runtime, then CPU Lab, and prints that it finished. | |
+| M36 | Q8 | Copy the installer folder **without** its `Dependencies` folder and run `Install-CpuLab.ps1` as an administrator. | It installs the certificate, then stops with a clear message that the Dependencies folder is missing. CPU Lab is not installed. | |
+| M37 | Q8 | Copy the whole folder, with `Dependencies`, and run the script again. Unplug the network first. | It installs Microsoft's packages and CPU Lab without the internet, and prints that it finished. | |
 | M38 | Q8, Q3 | Open the Start menu and type `CPU Lab`. Start it. Then sign in as a second, standard user and do the same. | CPU Lab is in both accounts' Start menus with its icon, and starts without asking for anything. The About page shows the version from the release folder's name. | |
 | M39 | Q8 | Run the script without admin rights (a normal PowerShell window). | It stops at once with a message that it needs "Run as administrator". | |
 | M40 | Q8 | Build a newer version (change the version, Part 3), and run its script on the same PC. | The new version replaces the old one. Settings made in the old version are kept. | |

@@ -27,8 +27,9 @@ inside program files, and watch a modern CPU pipeline, predict, cache and run ou
 ## Install
 
 Download `CpuLab-1.0.0-x64.zip`, unzip it, and follow `README.txt` inside (or
-`docs/08-release.md`, part 4). You need administrator rights once per PC, and Microsoft's
-Windows App SDK runtime installer, which the install script asks for if it is missing.
+`docs/08-release.md`, part 4). You need administrator rights once per PC. Microsoft's runtime
+packages that CPU Lab needs come in the zip's `Dependencies` folder, so no other download is
+needed.
 
 Requirements: 64-bit Windows 10 version 1809 or newer, or Windows 11. ARM64 PCs run the x64
 version through Windows' emulation.

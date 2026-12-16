@@ -158,6 +158,50 @@ $release = Join-Path $repo "out\release\$name"
 if (Test-Path $release) { Remove-Item -Recurse -Force $release }
 New-Item -ItemType Directory -Force $release | Out-Null
 Copy-Item $msix.FullName (Join-Path $release "CpuLab-$short-x64.msix")
+
+# Microsoft's packages that CPU Lab's package needs (the C++ runtime "VCLibs" and the Windows App
+# SDK runtime), so a lab PC needs no downloads. They go beside CPU Lab's package, not inside it,
+# and Install-CpuLab.ps1 installs them as Windows' own shared packages.
+function Get-PackageIdentity([string] $path) {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $entry = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' }
+        if (-not $entry) { return $null }
+        $reader = New-Object System.IO.StreamReader($entry.Open())
+        $xml = [xml]$reader.ReadToEnd()
+        $reader.Close()
+        return $xml.Package.Identity
+    } finally {
+        $zip.Dispose()
+    }
+}
+$needed = @(([xml]$manifestText).Package.Dependencies.PackageDependency)
+$kits = Join-Path ${env:ProgramFiles(x86)} 'Microsoft SDKs\Windows Kits\10\ExtensionSDKs'
+$candidates = @()
+$candidates += Get-ChildItem $msix.DirectoryName -Recurse -Include *.appx, *.msix -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -ne $msix.FullName -and $_.FullName -match '\\x64\\' }
+$candidates += Get-ChildItem $kits -Recurse -Include 'Microsoft.VCLibs.x64.14.00*.appx' -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -match '\\Retail\\x64\\' }
+$candidates += Get-ChildItem (Join-Path $repo 'app\packages') -Recurse -Include "$runtimeName.msix" -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -match 'win10-x64' }
+$depDir = Join-Path $release 'Dependencies'
+New-Item -ItemType Directory -Force $depDir | Out-Null
+$missing = @()
+foreach ($dep in $needed) {
+    $match = $candidates | ForEach-Object {
+        $id = Get-PackageIdentity $_.FullName
+        if ($id -and $id.Name -eq $dep.Name -and [version]$id.Version -ge [version]$dep.MinVersion) {
+            [pscustomobject]@{ File = $_; Version = [version]$id.Version }
+        }
+    } | Sort-Object Version -Descending | Select-Object -First 1
+    if ($match) {
+        Copy-Item $match.File.FullName $depDir
+        Write-Host "    Needs $($dep.Name) $($dep.MinVersion): added $($match.File.Name) ($($match.Version))"
+    } else {
+        $missing += "$($dep.Name) $($dep.MinVersion)"
+    }
+}
+if ($missing) { Fail "No package found for: $($missing -join ', '). Is Visual Studio's C++ WinUI workload installed?" }
 Copy-Item (Join-Path $PSScriptRoot 'Install-CpuLab.ps1') $release
 Copy-Item (Join-Path $repo 'LICENSE') $release
 Copy-Item (Join-Path $repo 'THIRD-PARTY-NOTICES.md') $release
@@ -185,9 +229,11 @@ Install on each lab PC (you need administrator rights once; students do not):
      "Run as administrator".
   3. Go to this folder, for example:  cd C:\Users\Public\Downloads\$name
   4. Type:  powershell -ExecutionPolicy Bypass -File .\Install-CpuLab.ps1
-  5. If it asks for Microsoft's Windows App SDK runtime, download "Installer (x64)" for
-     version $minRuntime or newer from Microsoft's Windows App SDK downloads page, put the .exe in
-     this folder and run step 4 again.
+
+The Dependencies folder holds Microsoft's own packages that CPU Lab needs (the Visual C++
+runtime and the Windows App SDK runtime). The script installs them too, so the PC needs no
+internet connection.
+
 To remove CPU Lab from the PC, run step 4 with -Uninstall at the end.
 
 CPU Lab is free software under the GNU GPL, version 2 (see LICENSE). Its source code is in

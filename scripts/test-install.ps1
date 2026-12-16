@@ -7,8 +7,7 @@
 .DESCRIPTION
     Needs administrator rights (GitHub's Windows PCs have them). Steps:
       1. Finds the installer folder made by scripts\package-msix.ps1 (out\release\CpuLab-*-x64).
-      2. If Microsoft's Windows App SDK runtime is missing, installs it from the Windows App SDK
-         NuGet package that the build restored (a lab PC gets it from Microsoft's own installer).
+      2. Lists what the folder's Dependencies holds and what the PC already has.
       3. Runs Install-CpuLab.ps1 from the installer folder, exactly as a teacher would.
       4. Starts CPU Lab from its Start menu entry and checks that it opens its window and stays open.
       5. Runs Install-CpuLab.ps1 -Uninstall and checks that CPU Lab is gone.
@@ -38,18 +37,13 @@ if (-not (Test-Path (Join-Path $Release 'CpuLab-classroom.cer'))) {
     throw 'The installer folder has no CpuLab-classroom.cer, so the package is not signed.'
 }
 
-# 2. Microsoft's runtime
-if (-not (Get-AppxPackage -AllUsers -Name $runtimeName | Where-Object { $_.Architecture -eq 'X64' })) {
-    Step "Installing $runtimeName from the restored NuGet package"
-    $found = Get-ChildItem (Join-Path $repo 'app\packages') -Recurse -Filter '*.msix' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match 'x64' }
-    $found | ForEach-Object { Write-Host "    found: $($_.FullName.Substring($repo.Length + 1))" }
-    $framework = $found | Where-Object { $_.Name -like "$runtimeName*.msix" -or $_.Name -like 'Microsoft.WindowsAppRuntime.*.msix' } |
-        Where-Object { $_.Name -notmatch 'DDLM|Main|Singleton' } | Select-Object -First 1
-    if (-not $framework) { throw "No $runtimeName framework .msix found in app\packages (list above)." }
-    Add-AppxPackage -Path $framework.FullName
+# 2. What the PC has before the install (GitHub's PC has an old Visual C++ runtime package and
+#    no Windows App SDK 2 runtime, like a lab PC that never had CPU Lab).
+if (-not (Test-Path (Join-Path $Release 'Dependencies'))) { throw 'The installer folder has no Dependencies folder.' }
+Get-ChildItem (Join-Path $Release 'Dependencies') | ForEach-Object { Write-Host "    in Dependencies: $($_.Name)" }
+foreach ($name in 'Microsoft.VCLibs.140.00*', $runtimeName) {
+    Get-AppxPackage -AllUsers -Name $name | ForEach-Object { Write-Host "    before: $($_.Name) $($_.Version) $($_.Architecture)" }
 }
-Get-AppxPackage -AllUsers -Name $runtimeName | ForEach-Object { Write-Host "    runtime: $($_.Name) $($_.Version) $($_.Architecture)" }
 
 # 3. Install, as a teacher would
 Step 'Running Install-CpuLab.ps1'

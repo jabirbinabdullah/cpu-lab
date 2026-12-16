@@ -125,7 +125,8 @@ separately, see Part 6). If a check fails, it lists what is wrong in red.
 | --- | --- |
 | `CpuLab-0.8.0-x64.msix` | The installer package (signed). |
 | `CpuLab-classroom.cer` | The public part of the signing certificate. Lab PCs need it to trust the package. It is safe to share. |
-| `Install-CpuLab.ps1` | Installs the certificate, checks Microsoft's runtime and installs CPU Lab for every user of the PC. |
+| `Install-CpuLab.ps1` | Installs the certificate, Microsoft's packages from `Dependencies`, and CPU Lab for every user of the PC. |
+| `Dependencies\` | Microsoft's own packages that CPU Lab needs: the Visual C++ runtime (`Microsoft.VCLibs`) and the Windows App SDK runtime. |
 | `CpuLab-0.8.0-source.zip` | CPU Lab's source code, so the GPL source goes with every copy. |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | The licences. |
 | `README.txt` | The install steps from Part 4, short version. |
@@ -135,23 +136,19 @@ separately, see Part 6). If a check fails, it lists what is wrong in red.
 You need administrator rights once per PC. Students do not; after this, every account on the PC
 has CPU Lab in its Start menu, including accounts made later.
 
-1. **Get Microsoft's runtime installer once.** Open Microsoft's "Latest Windows App SDK
-   downloads" page (search for those words, or follow the link in `README.txt`). Under
-   Windows App SDK 2.7, download **Installer (x64)**. The file is called
-   `windowsappruntimeinstall-x64.exe`. CPU Lab needs runtime version 2.7.2 or newer; if the page
-   lists only an older 2.7 version, tell me and I will move CPU Lab to that version.
-2. Put that `.exe` into the CPU Lab release folder, next to `Install-CpuLab.ps1`. Then copy the
-   whole folder to the lab PC (USB stick or a network share).
-3. On the lab PC, open the Start menu, type `PowerShell`, right-click **Windows PowerShell** and
+1. Copy the whole installer folder from Part 3 to the lab PC (USB stick or a network share).
+   Keep the `Dependencies` folder inside it: it holds Microsoft's packages that CPU Lab needs,
+   so the lab PC needs no internet connection.
+2. On the lab PC, open the Start menu, type `PowerShell`, right-click **Windows PowerShell** and
    choose **Run as administrator**.
-4. Go to the folder and run the script, for example:
+3. Go to the folder and run the script, for example:
 
    ```powershell
    cd C:\Users\Public\Downloads\CpuLab-0.8.0-x64
    powershell -ExecutionPolicy Bypass -File .\Install-CpuLab.ps1
    ```
 
-5. It prints each step. At the end, open the Start menu and type `CPU Lab`.
+4. It prints each step. At the end, open the Start menu and type `CPU Lab`.
 
 To update, run the new version's script the same way; it replaces the old version. To remove
 CPU Lab from the PC, add `-Uninstall`:
@@ -164,7 +161,7 @@ Settings (text size, colours) are kept per student account. Windows removes them
 is removed.
 
 If the PCs are managed centrally (Intune, Configuration Manager or Group Policy), give the IT
-team the `.msix`, the `.cer` and Microsoft's runtime installer. They are standard Windows
+team the `.msix`, the `.cer` and the packages in `Dependencies`. They are standard Windows
 packages.
 
 ## Part 5. Release checklist for version 1.0
@@ -184,8 +181,10 @@ Nothing in this list goes public until you say yes.
 ## Part 6. Decisions behind the installer
 
 **Microsoft's runtime is installed separately, not inside CPU Lab.** The app's package says it
-needs the Windows App SDK runtime (`Microsoft.WindowsAppRuntime.2`, version 2.7.2 or newer), and
-Windows installs that runtime as its own system package from Microsoft's installer. This keeps
+needs the Windows App SDK runtime (`Microsoft.WindowsAppRuntime.2`, version 2.7.2 or newer) and
+the Visual C++ runtime (`Microsoft.VCLibs.140.00`), and Windows installs each as its own shared
+package. The installer folder carries Microsoft's own, unchanged packages for both in
+`Dependencies`, so lab PCs need no download; they are not inside CPU Lab's package. This keeps
 Microsoft's files, which come under Microsoft's licence and not the GPL, out of CPU Lab's
 package (audit open question 1 in `docs/07-audit.md`). Other apps share the same runtime, and
 Windows Update keeps it patched. This is an engineering judgement, not legal advice.
