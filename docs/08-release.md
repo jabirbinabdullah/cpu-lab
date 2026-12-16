@@ -172,13 +172,17 @@ Nothing in this list goes public until you say yes.
 2. Do the manual tests in `docs/06-manual-tests.md` on that PC, including section 7 (installer).
    Note every Fail; I fix them and you rebuild.
 3. Change the version from 0.8.0 to 1.0.0 in the six files listed in `CLAUDE.md` (I can do this).
-4. Bring the work into `main`, then tag that commit `v1.0.0` and push the tag. GitHub builds,
-   signs and tests the installer again, and makes a **draft** release with
-   `CpuLab-1.0.0-x64.zip`, `CpuLab-1.0.0-source.zip` and the text of
-   `docs/release-notes-1.0.md` (`scripts/draft-release.ps1`).
-5. Check the draft on the repository's Releases page, then press **Publish release**. The
-   repository is public, so anyone can download it from then on.
-6. Share the `.zip` with the lab technicians. Students get CPU Lab from the lab PCs.
+4. Bring the work into `main`.
+5. On the repository's GitHub page, open **Releases**, then **Draft a new release**. Under
+   **Choose a tag**, type `v1.0.0` and pick **Create new tag: v1.0.0 on publish**, with `main` as
+   the target. Title: `CPU Lab 1.0.0`. Paste the text of `docs/release-notes-1.0.md` without
+   its first heading, then press **Publish release**. The repository is public, so anyone can
+   download it from then on.
+6. The new tag makes GitHub build, sign and test the installer again. When that finishes,
+   `scripts/draft-release.ps1` adds `CpuLab-1.0.0-x64.zip` and
+   `CpuLab-1.0.0-source.zip` to the release. (If the tag is pushed with Git instead, the script
+   makes a draft release with the files and the text, for a person to publish.)
+7. Share the `.zip` with the lab technicians. Students get CPU Lab from the lab PCs.
 
 ## Part 6. Decisions behind the installer
 

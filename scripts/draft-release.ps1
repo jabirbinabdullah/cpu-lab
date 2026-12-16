@@ -10,6 +10,9 @@
     - CpuLab-<version>-x64.zip     the whole installer folder
     - CpuLab-<version>-source.zip  CPU Lab's source code (GPL)
   The release stays a draft until a person checks it and presses Publish on GitHub.
+
+  If the release already exists, because someone made it (and with it the tag) on GitHub's
+  website, it adds the two files to that release and leaves its text as it is.
 #>
 param([Parameter(Mandatory)][string]$Tag)
 
@@ -32,7 +35,12 @@ $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
 Get-Content $notes | Where-Object { $_ -notmatch '^# ' } | Set-Content -Encoding utf8 $body
 
 & gh release view $Tag *> $null
-if ($LASTEXITCODE -eq 0) { Fail "A release for $Tag already exists. Delete it on GitHub first if it should be made again." }
+if ($LASTEXITCODE -eq 0) {
+    & gh release upload $Tag $zip $source --clobber
+    if ($LASTEXITCODE -ne 0) { Fail "gh could not add the files to the release $Tag." }
+    Write-Host "Done: added $(Split-Path -Leaf $zip) and $(Split-Path -Leaf $source) to the release $Tag." -ForegroundColor Green
+    exit 0
+}
 
 & gh release create $Tag --draft --verify-tag --title "CPU Lab $version" --notes-file $body $zip $source
 if ($LASTEXITCODE -ne 0) { Fail 'gh could not make the draft release.' }
