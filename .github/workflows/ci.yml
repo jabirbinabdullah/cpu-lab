@@ -141,13 +141,19 @@ jobs:
       - name: Press the Debugger's buttons for every CPU and check the app stays open
         shell: powershell
         run: ./scripts/smoke-test-debugger.ps1 -Exe dist/CpuLab.exe -SymbolRoots app, out
-      - name: Build and check the MSIX installer (unsigned in CI)
+      # Each build makes its own classroom certificate on GitHub's PC and signs with it; the
+      # private key is thrown away with that PC. The installer folder carries the public part
+      # (CpuLab-classroom.cer), which Install-CpuLab.ps1 trusts on each lab PC.
+      - name: Build, sign and check the installer
         shell: pwsh
-        run: ./scripts/package-msix.ps1 -Unsigned
+        run: ./scripts/package-msix.ps1
+      - name: Install CPU Lab from the installer folder, start it and remove it again
+        shell: powershell
+        run: ./scripts/test-install.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: CpuLab-msix-x64-unsigned
-          path: out/release/*.zip
+          name: CpuLab-installer-x64
+          path: out/release/CpuLab-*-x64/
 
   format:
     name: Code format
