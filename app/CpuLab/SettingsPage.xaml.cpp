@@ -20,10 +20,6 @@ using CpuLabApp::kAllModes;
 using CpuLabApp::Theme;
 using namespace Microsoft::UI::Xaml::Controls;
 
-namespace {
-constexpr char kVersion[] = "0.8.0";
-}
-
 void SettingsPage::InitializeComponent() {
     SettingsPageT<SettingsPage>::InitializeComponent();
     auto& state = AppState::instance();
@@ -37,7 +33,6 @@ void SettingsPage::InitializeComponent() {
     StartModeBox().SelectedIndex(
         found == kAllModes.end() ? 0 : static_cast<int32_t>(found - kAllModes.begin()));
 
-    VersionText().Text(ui::wide(std::string("CPU Lab ") + kVersion));
     SettingsFileText().Text(L"Settings file: " + hstring(state.settingsPath().wstring()));
     ready_ = true;
 }

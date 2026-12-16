@@ -6,7 +6,8 @@ of it and send it with the step number; that is enough to find the problem.
 
 - Part 1: Set up your Windows PC once (about one hour, mostly waiting for downloads).
 - Part 2: Build and try the app from Visual Studio.
-- Part 3: Make the installer.
+- Part 3: Get the installer. GitHub makes it for you, so you need Parts 1 and 2 only if you
+  want to change the code.
 - Part 4: Install CPU Lab on the lab PCs.
 - Part 5: Release checklist for version 1.0.
 - Part 6: Decisions behind the installer.
@@ -42,8 +43,8 @@ You need Windows 10 (version 1809 or newer) or Windows 11, 64-bit, with about 30
    cd cpu-lab
    ```
 
-   The repository is private, so Git asks you to sign in to GitHub the first time. To get a
-   branch that is not merged yet, add `git checkout <branch name>`.
+   The repository is public, so no sign-in is needed. To get a branch that is not merged yet,
+   add `git checkout <branch name>`.
 
 5. **Let PowerShell run the CPU Lab scripts.** Windows blocks PowerShell scripts at first. In
    the same window, type this once (it lets you run scripts that are on your own PC):
@@ -75,7 +76,33 @@ Do this when you change the code and want to see the change straight away.
 CPU Lab opens. This build runs straight from Visual Studio's output folder and needs nothing
 installed. Use the installer from Part 3 for the lab PCs.
 
-## Part 3. Make the installer
+## Part 3. Get the installer
+
+### The easy way: download it from GitHub (no Visual Studio needed)
+
+Every time code is pushed, GitHub builds CPU Lab, signs the installer, installs it on one of its
+own Windows PCs to check that it works, and keeps the installer folder for you to download.
+
+1. Open https://github.com/jabirbinabdullah/cpu-lab/actions and sign in to GitHub (GitHub only
+   lets signed-in people download build results).
+2. Click the newest run with a green tick. Until version 1.0 is out, pick a run of the
+   `phase-8-release` branch; after that, a run of `main`.
+3. Scroll to the bottom, to **Artifacts**, and click **CpuLab-installer-x64**. A `.zip` file
+   downloads.
+4. Right-click the `.zip` and choose **Extract All**. The folder you get is the installer folder
+   that Part 4 copies to the lab PCs.
+
+GitHub keeps these downloads for 90 days. For version 1.0, the same folder also goes on the
+repository's Releases page, where it stays.
+
+**About the signature.** Windows only installs a package that is signed by a certificate it
+trusts. Each GitHub build makes its own **CPU Lab Classroom** certificate, signs the package with
+it, and puts the public part (`CpuLab-classroom.cer`) in the folder. The secret part is thrown
+away together with GitHub's PC when the build ends, so nobody holds it and there is nothing for
+you to keep safe. `Install-CpuLab.ps1` tells each lab PC to trust the certificate that came in its
+folder, so a newer version installs the same way.
+
+### The other way: make it on your own PC (after Parts 1 and 2)
 
 1. In **Developer PowerShell for VS 2022**, in the `cpu-lab` folder, type:
 
@@ -83,35 +110,25 @@ installed. Use the installer from Part 3 for the lab PCs.
    .\scripts\package-msix.ps1
    ```
 
-2. The first time, the script makes a signing certificate called **CPU Lab Classroom** and keeps
-   it in your Windows certificate store (Current User, Personal). Every later version must be
-   signed with the same certificate, or lab PCs will refuse the update.
-3. When it finishes it prints `Done` in green and the name of a folder, for example
-   `out\release\CpuLab-0.8.0-x64`, plus a `.zip` of that folder. The folder holds:
-
-   | File | What it is |
-   | --- | --- |
-   | `CpuLab-0.8.0-x64.msix` | The installer package (signed). |
-   | `CpuLab-classroom.cer` | The public part of your certificate. Lab PCs need it to trust the package. It is safe to share. |
-   | `Install-CpuLab.ps1` | Installs the certificate, checks Microsoft's runtime and installs CPU Lab for every user of the PC. |
-   | `CpuLab-0.8.0-source.zip` | CPU Lab's source code, so the GPL source goes with every copy. |
-   | `LICENSE`, `THIRD-PARTY-NOTICES.md` | The licences. |
-   | `README.txt` | The install steps from Part 4, short version. |
-
-4. **Back up the certificate once**, so a new PC can sign later versions. In the same window:
-
-   ```powershell
-   $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=CPU Lab Classroom'
-   Export-PfxCertificate -Cert $cert -FilePath $HOME\Documents\CpuLab-classroom.pfx -Password (Read-Host -AsSecureString 'Choose a password')
-   ```
-
-   Keep the `.pfx` file and its password private, for example on a USB stick. Never put the
-   `.pfx` in the repository or share it with students: anyone with it can sign programs that lab
-   PCs trust.
+2. The first time, the script makes a **CPU Lab Classroom** signing certificate and keeps it in
+   your Windows certificate store (Current User, Personal). Later runs use it again.
+3. When it finishes it prints `Done` in green and the name of the folder, for example
+   `out\release\CpuLab-0.8.0-x64`, plus a `.zip` of that folder.
 
 The script checks the package before it says Done: the three engines, `CpuLab.exe` and the
 licence files must be inside, and Microsoft's runtime must not be (Windows installs it
 separately, see Part 6). If a check fails, it lists what is wrong in red.
+
+### What is in the installer folder
+
+| File | What it is |
+| --- | --- |
+| `CpuLab-0.8.0-x64.msix` | The installer package (signed). |
+| `CpuLab-classroom.cer` | The public part of the signing certificate. Lab PCs need it to trust the package. It is safe to share. |
+| `Install-CpuLab.ps1` | Installs the certificate, checks Microsoft's runtime and installs CPU Lab for every user of the PC. |
+| `CpuLab-0.8.0-source.zip` | CPU Lab's source code, so the GPL source goes with every copy. |
+| `LICENSE`, `THIRD-PARTY-NOTICES.md` | The licences. |
+| `README.txt` | The install steps from Part 4, short version. |
 
 ## Part 4. Install CPU Lab on the lab PCs
 
@@ -154,14 +171,14 @@ packages.
 
 Nothing in this list goes public until you say yes.
 
-1. Build the installer (Part 3) and install it on one lab PC (Part 4).
+1. Get the installer (Part 3) and install it on one lab PC (Part 4).
 2. Do the manual tests in `docs/06-manual-tests.md` on that PC, including section 7 (installer).
    Note every Fail; I fix them and you rebuild.
 3. Change the version from 0.8.0 to 1.0.0 in the six files listed in `CLAUDE.md` (I can do this).
-4. Build the installer again, so the files are called `CpuLab-1.0.0-x64`.
-5. Tag the release in Git as `v1.0.0` and create a GitHub release with the `.zip` from Part 3
-   and the release notes in `docs/release-notes-1.0.md`. On a private repository only people
-   you invite can see it.
+4. Get the installer again, so the files are called `CpuLab-1.0.0-x64`.
+5. Tag the release in Git as `v1.0.0` and create a GitHub release with the installer folder
+   from Part 3 (as a `.zip`) and the release notes in `docs/release-notes-1.0.md`. The
+   repository is public, so anyone can download it.
 6. Share the `.zip` with the lab technicians. Students get CPU Lab from the lab PCs.
 
 ## Part 6. Decisions behind the installer
@@ -181,12 +198,18 @@ money every year. For lab PCs that you or IT set up, a self-signed certificate i
 install script makes Windows trust it (Local Machine, Trusted People). If CPU Lab is ever
 published in the Microsoft Store, the Store signs it instead.
 
+**A new certificate for every GitHub build.** GitHub could keep one certificate as a secret, but
+then someone has to make it, guard its password and store it in GitHub. Instead, each build makes
+a certificate on GitHub's PC and throws the secret part away when the build ends. Windows matches
+an update to the installed app by the publisher name (`CN=CPU Lab Classroom`), not by the
+certificate, so updates still install. Each lab PC ends up trusting a few CPU Lab certificates,
+whose secret parts no longer exist, so nobody can sign anything else with them.
+
 **Source code goes with every copy.** CPU Lab is GPL-2.0, so anyone who hands out the app must
 also offer its source. The release folder includes `CpuLab-<version>-source.zip`, made with
 `git archive` from the commit you built. The three engines' versions and the patches CPU Lab
 applies (to Keystone) are named in `THIRD-PARTY-NOTICES.md` and kept in `vcpkg-overlay/`, which is
-inside the source zip. Making the GitHub repository public is the other way to offer the source;
-that is your choice, and nothing changes visibility without your yes.
+inside the source zip. The GitHub repository is public as well, which is the other way to offer the source.
 
 **x64 only.** The installer is for 64-bit x64 Windows. It also runs on ARM64 Windows PCs through
 Windows' x64 emulation. A native ARM64 package waits on vcpkg's Unicorn package.

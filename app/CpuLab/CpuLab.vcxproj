@@ -164,6 +164,9 @@
     <ClInclude Include="InsideCpuPage.xaml.h">
       <DependentUpon>InsideCpuPage.xaml</DependentUpon>
     </ClInclude>
+    <ClInclude Include="AboutPage.xaml.h">
+      <DependentUpon>AboutPage.xaml</DependentUpon>
+    </ClInclude>
     <ClInclude Include="CpuInfoPage.xaml.h">
       <DependentUpon>CpuInfoPage.xaml</DependentUpon>
     </ClInclude>
@@ -177,6 +180,7 @@
     <Page Include="DebuggerPage.xaml" />
     <Page Include="InspectorPage.xaml" />
     <Page Include="InsideCpuPage.xaml" />
+    <Page Include="AboutPage.xaml" />
     <Page Include="CpuInfoPage.xaml" />
     <Page Include="SettingsPage.xaml" />
   </ItemGroup>
@@ -200,6 +204,9 @@
     </ClCompile>
     <ClCompile Include="InsideCpuPage.xaml.cpp">
       <DependentUpon>InsideCpuPage.xaml</DependentUpon>
+    </ClCompile>
+    <ClCompile Include="AboutPage.xaml.cpp">
+      <DependentUpon>AboutPage.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="CpuInfoPage.xaml.cpp">
       <DependentUpon>CpuInfoPage.xaml</DependentUpon>
@@ -225,6 +232,10 @@
     <Midl Include="InsideCpuPage.idl">
       <SubType>Code</SubType>
       <DependentUpon>InsideCpuPage.xaml</DependentUpon>
+    </Midl>
+    <Midl Include="AboutPage.idl">
+      <SubType>Code</SubType>
+      <DependentUpon>AboutPage.xaml</DependentUpon>
     </Midl>
     <Midl Include="CpuInfoPage.idl">
       <SubType>Code</SubType>

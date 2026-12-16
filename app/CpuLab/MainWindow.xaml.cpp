@@ -6,6 +6,7 @@
 #include "MainWindow.g.cpp"
 #endif
 
+#include "AboutPage.xaml.h"
 #include "CpuInfoPage.xaml.h"
 #include "DebuggerPage.xaml.h"
 #include "InsideCpuPage.xaml.h"
@@ -104,6 +105,8 @@ void MainWindow::OnNavSelectionChanged(
         ContentFrame().Navigate(xaml_typename<CpuLab::InsideCpuPage>());
     } else if (tag == L"cpuinfo") {
         ContentFrame().Navigate(xaml_typename<CpuLab::CpuInfoPage>());
+    } else if (tag == L"about") {
+        ContentFrame().Navigate(xaml_typename<CpuLab::AboutPage>());
     }
 }
 

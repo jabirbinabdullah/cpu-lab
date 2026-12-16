@@ -72,7 +72,7 @@ CPU Lab is GPL-2.0-only. Every engine it ships can be combined with that:
 
 | # | Finding | Fix |
 |---|---|---|
-| L-1 | The app did not carry the GPL text or the engines' notices, which the GPL (section 1) and the BSD licence ask for. | Added `THIRD-PARTY-NOTICES.md`; the build copies it and `LICENSE` next to `CpuLab.exe`; the About section names it. |
+| L-1 | The app did not carry the GPL text or the engines' notices, which the GPL (section 1) and the BSD licence ask for. | Added `THIRD-PARTY-NOTICES.md`; the build copies it and `LICENSE` next to `CpuLab.exe`; the About page shows both in full (Phase 8). |
 | L-2 | 13 build and project files had no licence line. | All files now start with an SPDX line. The vcpkg Keystone port file is marked MIT, as it is based on vcpkg's. |
 
 ## 5. Known limits and open questions

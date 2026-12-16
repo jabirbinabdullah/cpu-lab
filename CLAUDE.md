@@ -19,5 +19,5 @@
 - Sandbox limits live in `MachineOptions` (`consoleLimit`, `recordByteLimit`, `historyByteLimit`, plus the instruction and time limits). All console output goes through `appendConsole`; never grow a buffer from guest code without a cap. Inspector text runs are cut at `inspect::kMaxStringText`.
 - Slow work in the app (opening a file) runs on a background thread: `co_await resume_background()`, then `co_await` the saved `apartment_context` before touching controls. Guard against a second start while one runs.
 - Files the app writes are saved atomically (temp file, then rename) in `ui::writeFile`.
-- Version number lives in `CMakeLists.txt`, `vcpkg.json`, `app/CpuLab/app.manifest`, `CpuLab.rc`, `SettingsPage.xaml.cpp` and `app/CpuLab/Package.appxmanifest` (four parts there); change all six together.
+- Version number lives in `CMakeLists.txt`, `vcpkg.json`, `app/CpuLab/app.manifest`, `CpuLab.rc`, `AboutPage.xaml.h` and `app/CpuLab/Package.appxmanifest` (four parts there); change all six together.
 - Licences: every file starts with an SPDX line. A new shipped dependency goes in `THIRD-PARTY-NOTICES.md`.

@@ -138,7 +138,7 @@ jobs:
       - name: Start CpuLab.exe and check it stays open
         shell: pwsh
         run: ./scripts/smoke-test-app.ps1 -Exe dist/CpuLab.exe
-      - name: Press the Debugger's buttons for every CPU and check the app stays open
+      - name: Press the Debugger's buttons for every CPU, open the About page, and check the app stays open
         shell: powershell
         run: ./scripts/smoke-test-debugger.ps1 -Exe dist/CpuLab.exe -SymbolRoots app, out
       # Each build makes its own classroom certificate on GitHub's PC and signs with it; the

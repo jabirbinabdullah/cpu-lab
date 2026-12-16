@@ -9,7 +9,7 @@ watch how a modern CPU pipelines, predicts and caches.
 Programs run in a sandbox: a simulated CPU inside CPU Lab. They cannot change your files or
 harm the PC, whatever you type.
 
-Open CPU Lab from the Start menu. The menu on the left has four pages, and Settings at the
+Open CPU Lab from the Start menu. The menu on the left has four pages, and About and Settings at the
 bottom.
 
 ## Debugger
@@ -116,6 +116,12 @@ up to SSE4.2, AES-NI, POPCNT and BMI1. AVX instructions are shown and explained 
 
 Settings are kept for each Windows account.
 
+## About
+
+The About page shows CPU Lab's version, who it is built on, its licence and how to get in touch.
+To report a problem or suggest an idea, use **Report a problem or suggest an idea**: it opens CPU
+Lab's GitHub page in your browser.
+
 ## Keyboard
 
 | Key | Debugger | Inside the CPU |
@@ -134,4 +140,5 @@ control.
 
 CPU Lab is free software under the GNU General Public License, version 2. You may use, study,
 share and change it. Its source code comes with it, in `CpuLab-<version>-source.zip` beside the
-installer. It is built on Unicorn, Keystone and Capstone; see `THIRD-PARTY-NOTICES.md`.
+installer. It is built on Unicorn, Keystone and Capstone; see `THIRD-PARTY-NOTICES.md`. The About page
+shows the full licence and these notices too.

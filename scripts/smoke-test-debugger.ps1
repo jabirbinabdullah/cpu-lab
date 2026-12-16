@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
-# way a student would, through Windows UI Automation. It fails if the app closes by itself.
+# way a student would, through Windows UI Automation, then opens the About page and its licence.
+# It fails if the app closes by itself or the About page is missing something.
 # When the app crashes, it prints the Windows error report and, where the Windows debugger is
 # installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
 #
@@ -161,5 +162,39 @@ foreach ($mode in 'x86-16', 'x86-32', 'x86-64', 'ARM32', 'Thumb', 'ARM64') {
     Write-Host "    OK: Step, Back, Run and Reset work in $mode."
 }
 
-Stop-Process -Id $process.Id -Force
 Write-Host '    OK: the Debugger buttons work for every CPU.'
+
+function Find-Starting($parent, [string]$start, [int]$seconds = 15) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        if ($process.HasExited) { Show-Crash "while looking for text starting '$start'" }
+        $found = $parent.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+            Where-Object { $_.Current.Name -and $_.Current.Name.TrimStart().StartsWith($start) } | Select-Object -First 1
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "No text starting with '$start' on the screen."
+}
+
+Write-Host '==> About page'
+$about = Find-Element $window 'About'
+try {
+    $about.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+} catch {
+    $about.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+Assert-Running 'after opening the About page'
+$null = Find-Element $window 'About CPU Lab'
+$version = Find-Starting $window 'Version '
+$null = Find-Element $window 'Report a problem or suggest an idea'
+$licence = Find-Element $window 'Read the full licence (GNU GPL version 2)'
+$licence.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+Assert-Running 'after opening the full licence'
+$null = Find-Starting $window 'GNU GENERAL PUBLIC LICENSE'
+$notices = Find-Element $window 'Read the third-party notices'
+$notices.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+Assert-Running 'after opening the third-party notices'
+$null = Find-Starting $window '<!-- SPDX-License-Identifier'
+Write-Host "    OK: the About page shows $($version.Current.Name), the contact link, the licence and the notices."
+
+Stop-Process -Id $process.Id -Force

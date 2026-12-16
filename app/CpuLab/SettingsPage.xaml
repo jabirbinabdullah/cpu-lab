@@ -42,11 +42,8 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel Spacing="6">
                     <TextBlock Text="About CPU Lab" Style="{StaticResource PanelTitle}" />
-                    <TextBlock x:Name="VersionText" Style="{StaticResource StrongText}" />
                     <TextBlock Style="{StaticResource WrapText}"
-                               Text="A modern successor to MS-DOS DEBUG for teaching x86 and ARM. Free software under the GNU General Public License, version 2." />
-                    <TextBlock Style="{StaticResource WrapText}"
-                               Text="Built with Unicorn (runs the code), Keystone (assembler) and Capstone (disassembler), and the Windows App SDK. Their licences are in THIRD-PARTY-NOTICES.md, which comes with CPU Lab in the installer folder and beside CpuLab.exe." />
+                               Text="The version, credits, licence and contact are on the About page, at the bottom of the menu." />
                     <TextBlock x:Name="SettingsFileText" Style="{StaticResource DimText}" IsTextSelectionEnabled="True" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>

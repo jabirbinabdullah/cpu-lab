@@ -76,7 +76,7 @@ hits). The page takes at most 64 reads, so either way works; the automated tests
 | M32 | Q6 | **Find shortcut.** Open a file in the File Inspector and press Ctrl+F. | The Search tab opens and the search box has focus. | |
 | M33 | Q6 | **Title bar in high contrast.** Turn on a Windows contrast theme while CPU Lab is open, then turn it off again. | The minimise, maximise and close buttons stay visible in both. | |
 | M34 | Q4, S3 | **Runaway program.** In the Debugger, assemble a loop that prints with INT 21h AH=02 forever and press F5. | It stops with "the program printed more than 1024 KB of text". The app keeps working. | |
-| M35 | Q9 | **Licence files.** Look in the release folder, then open Settings, About. | LICENSE, THIRD-PARTY-NOTICES.md and the source zip are in the release folder, and About names the notices file. | |
+| M35 | Q9 | **Licence files and About page.** Look in the release folder. Then open **About** at the bottom of the menu, click both contact links, and open both "Read" sections. | LICENSE, THIRD-PARTY-NOTICES.md and the source zip are in the release folder. About shows the version, credits and licence; the links open CPU Lab's GitHub pages in the browser; the two sections show the full GPL and the notices. | |
 
 ## 6. Requirements not built yet
 
@@ -108,7 +108,7 @@ never been installed. Follow `docs/08-release.md`, part 4.
 |---|---|---|---|---|
 | M36 | Q8 | Run `Install-CpuLab.ps1` as an administrator **without** Microsoft's runtime installer in the folder. | It installs the certificate, then stops with a clear message that names the runtime version and where to download it. Nothing else is installed. | |
 | M37 | Q8 | Put `windowsappruntimeinstall-x64.exe` in the folder and run the script again. | It installs the runtime, then CPU Lab, and prints that it finished. | |
-| M38 | Q8, Q3 | Open the Start menu and type `CPU Lab`. Start it. Then sign in as a second, standard user and do the same. | CPU Lab is in both accounts' Start menus with its icon, and starts without asking for anything. Settings, About shows the version from the release folder's name. | |
+| M38 | Q8, Q3 | Open the Start menu and type `CPU Lab`. Start it. Then sign in as a second, standard user and do the same. | CPU Lab is in both accounts' Start menus with its icon, and starts without asking for anything. The About page shows the version from the release folder's name. | |
 | M39 | Q8 | Run the script without admin rights (a normal PowerShell window). | It stops at once with a message that it needs "Run as administrator". | |
 | M40 | Q8 | Build a newer version (change the version, Part 3), and run its script on the same PC. | The new version replaces the old one. Settings made in the old version are kept. | |
 | M41 | Q8 | Run the script with `-Uninstall`. | CPU Lab is gone from every account's Start menu. Microsoft's runtime stays (other apps may use it). | |
