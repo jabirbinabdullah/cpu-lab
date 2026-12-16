@@ -1,0 +1,42 @@
+diff --git a/llvm/keystone/ks.cpp b/llvm/keystone/ks.cpp
+index 453df77..e530dbb 100644
+--- a/llvm/keystone/ks.cpp
++++ b/llvm/keystone/ks.cpp
+@@ -522,7 +522,6 @@ ks_err ks_close(ks_engine *ks)
+ KEYSTONE_EXPORT
+ ks_err ks_option(ks_engine *ks, ks_opt_type type, size_t value)
+ {
+-    ks->MAI->setRadix(16);
+     switch(type) {
+         case KS_OPT_SYNTAX:
+             if (ks->arch != KS_ARCH_X86)
+@@ -536,6 +535,8 @@ ks_err ks_option(ks_engine *ks, ks_opt_type type, size_t value)
+                     ks->MAI->setRadix(16);
+                 case KS_OPT_SYNTAX_NASM:
+                 case KS_OPT_SYNTAX_INTEL:
++                    if ((value & KS_OPT_SYNTAX_RADIX16) == 0)
++                        ks->MAI->setRadix(10);
+                     ks->syntax = (ks_opt_value)value;
+                     ks->MAI->setAssemblerDialect(1);
+                     break;
+@@ -544,6 +545,8 @@ ks_err ks_option(ks_engine *ks, ks_opt_type type, size_t value)
+                     ks->MAI->setRadix(16);
+                 case KS_OPT_SYNTAX_GAS:
+                 case KS_OPT_SYNTAX_ATT:
++                    if ((value & KS_OPT_SYNTAX_RADIX16) == 0)
++                        ks->MAI->setRadix(10);
+                     ks->syntax = (ks_opt_value)value;
+                     ks->MAI->setAssemblerDialect(0);
+                     break;
+diff --git a/llvm/lib/MC/MCAsmInfo.cpp b/llvm/lib/MC/MCAsmInfo.cpp
+index 0939eb8..bae533b 100644
+--- a/llvm/lib/MC/MCAsmInfo.cpp
++++ b/llvm/lib/MC/MCAsmInfo.cpp
+@@ -23,6 +23,7 @@
+ using namespace llvm_ks;
+ 
+ MCAsmInfo::MCAsmInfo() {
++  Radix = 10;
+   PointerSize = 4;
+   CalleeSaveStackSlotSize = 4;
+ 

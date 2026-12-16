@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: GPL-2.0-only
+namespace CpuLab
+{
+    [default_interface]
+    runtimeclass InsideCpuPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        InsideCpuPage();
+    }
+}

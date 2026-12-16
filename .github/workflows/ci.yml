@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: CI
+
+on:
+  push:
+    branches: [main]
+    # Pushing a tag such as v1.0.0 builds the installer and puts it on a draft GitHub release,
+    # which a person then checks and publishes.
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            build_type: Release
+            sanitize: "OFF"
+            robustness_iterations: "300"
+          - name: asan-ubsan
+            build_type: Debug
+            sanitize: "ON"
+            robustness_iterations: "3000"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        # A third-party package list on GitHub's PC (packages.microsoft.com) sometimes refuses
+        # the refresh; Ubuntu's own lists are enough for Ninja, so carry on.
+        run: |
+          sudo apt-get update || echo "Some package lists could not be refreshed; continuing."
+          sudo apt-get install -y ninja-build
+      - name: Cache engines
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/deps
+          key: deps-linux-${{ hashFiles('scripts/build-deps-linux.sh', 'vcpkg-overlay/keystone/*.patch') }}
+      - name: Build engines (Capstone, Keystone, Unicorn, GoogleTest)
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: scripts/build-deps-linux.sh "${{ runner.temp }}/deps-src" "${{ runner.temp }}/deps"
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_PREFIX_PATH="${{ runner.temp }}/deps"
+          -DCPULAB_SANITIZE=${{ matrix.sanitize }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+        env:
+          CPULAB_ROBUSTNESS_ITERATIONS: ${{ matrix.robustness_iterations }}
+
+  windows:
+    name: Windows (MSVC, x64)
+    runs-on: windows-2022
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get vcpkg at the manifest baseline
+        shell: pwsh
+        run: |
+          $baseline = (Get-Content vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git clone https://github.com/microsoft/vcpkg.git vcpkg
+          git -C vcpkg checkout $baseline
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
+      - name: Cache vcpkg binaries
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-win-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-overlay/**') }}
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="${{ env.VCPKG_ROOT }}/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  windows-app:
+    name: Windows app (WinUI 3, x64)
+    runs-on: windows-2022
+    permissions:
+      # Only the last step writes: it makes a draft release, and only for a v* tag.
+      contents: write
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get vcpkg at the manifest baseline
+        shell: pwsh
+        run: |
+          $baseline = (Get-Content vcpkg.json | ConvertFrom-Json).'builtin-baseline'
+          git clone https://github.com/microsoft/vcpkg.git vcpkg
+          git -C vcpkg checkout $baseline
+          ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          New-Item -ItemType Directory -Force vcpkg-cache | Out-Null
+      - name: Cache vcpkg binaries
+        uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-win-x64-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'vcpkg-overlay/**') }}
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build the libraries and engines the app links against
+        shell: pwsh
+        run: ./scripts/build-app-deps.ps1 -Configurations Release
+      - name: Restore the Windows App SDK packages
+        run: msbuild app\CpuLab.sln -t:Restore -p:RestorePackagesConfig=true
+      - name: Build CpuLab.exe
+        run: msbuild app\CpuLab.sln -m -p:Configuration=Release -p:Platform=x64 -p:CpuLabWarningsAsErrors=true
+      - name: Collect the app folder
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem app -Recurse -Filter CpuLab.exe | Where-Object { $_.DirectoryName -notmatch '\\obj\\' } | Select-Object -First 1
+          if (-not $exe) { throw 'CpuLab.exe was not built.' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse "$($exe.DirectoryName)\*" dist\
+          Get-ChildItem dist -Include *.pdb,*.ilk,*.exp,*.lib -Recurse | Remove-Item
+          # Classroom PCs have no Visual Studio, so nothing may need its debug runtime.
+          $debugOnly = Get-ChildItem dist -Include *.exe,*.dll -Recurse | Where-Object {
+            [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($_.FullName)) -match '(?i)vcruntime140d\.dll|msvcp140d\.dll|ucrtbased\.dll'
+          }
+          if ($debugOnly) { throw "These files need Visual Studio's debug runtime: $($debugOnly.Name -join ', ')" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpuLab-win-x64
+          path: dist
+      - name: Start CpuLab.exe and check it stays open
+        shell: pwsh
+        run: ./scripts/smoke-test-app.ps1 -Exe dist/CpuLab.exe
+      - name: Press the Debugger's buttons for every CPU, open the About page, and check the app stays open
+        shell: powershell
+        run: ./scripts/smoke-test-debugger.ps1 -Exe dist/CpuLab.exe -SymbolRoots app, out
+      # Each build makes its own classroom certificate on GitHub's PC and signs with it; the
+      # private key is thrown away with that PC. The installer folder carries the public part
+      # (CpuLab-classroom.cer), which Install-CpuLab.ps1 trusts on each lab PC.
+      - name: Build, sign and check the installer
+        shell: pwsh
+        run: ./scripts/package-msix.ps1
+      - name: Install CPU Lab from the installer folder, start it and remove it again
+        shell: powershell
+        run: ./scripts/test-install.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpuLab-installer-x64
+          path: out/release/CpuLab-*-x64/
+      - name: Put the installer on a draft GitHub release (only for a v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/draft-release.ps1 -Tag $env:GITHUB_REF_NAME
+
+  format:
+    name: Code format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check formatting with clang-format
+        run: |
+          clang-format --version
+          git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format --dry-run --Werror

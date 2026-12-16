@@ -7,3 +7,8 @@ CMakeUserPresets.json
 vcpkg_installed/
 compile_commands.json
 build-*/
+app/packages/
+app/x64/
+app/CpuLab/x64/
+app/CpuLab/Generated Files/
+dist/

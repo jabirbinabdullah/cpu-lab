@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<!--
+  The MSIX package that installs CPU Lab (Q8). Used only when the app is built with
+  -p:CpuLabPackage=true (scripts\package-msix.ps1 does that).
+
+  The Windows App SDK runtime is NOT inside this package. The build adds a dependency on
+  Microsoft's own framework package (Microsoft.WindowsAppRuntime.2, version 2.7.2 or newer),
+  which Windows installs separately and shares between apps. See docs/08-release.md.
+
+  Publisher must match the subject of the certificate that signs the package. The classroom
+  certificate made by scripts\package-msix.ps1 uses exactly this subject. If you sign with
+  another certificate, change Publisher here to its subject.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="CpuLab"
+    Publisher="CN=CPU Lab Classroom"
+    Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>CPU Lab</DisplayName>
+    <PublisherDisplayName>CPU Lab contributors</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- Windows 10 version 1809 or newer, the same as the requirements (Q1). -->
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App"
+      Executable="$targetnametoken$.exe"
+      EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="CPU Lab"
+        Description="Look inside a processor: registers, flags, assembly, memory, files and the pipeline. A modern successor to DEBUG.COM for teaching."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- A normal desktop app: it reads the files the student picks and nothing else. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
