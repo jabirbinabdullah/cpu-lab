@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 cmake_minimum_required(VERSION 3.25)
-project(cpu_lab VERSION 0.8.0 LANGUAGES C CXX)
+project(cpu_lab VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

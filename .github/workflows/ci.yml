@@ -4,6 +4,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # Pushing a tag such as v1.0.0 builds the installer and puts it on a draft GitHub release,
+    # which a person then checks and publishes.
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -96,6 +99,9 @@ jobs:
   windows-app:
     name: Windows app (WinUI 3, x64)
     runs-on: windows-2022
+    permissions:
+      # Only the last step writes: it makes a draft release, and only for a v* tag.
+      contents: write
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
@@ -158,6 +164,12 @@ jobs:
         with:
           name: CpuLab-installer-x64
           path: out/release/CpuLab-*-x64/
+      - name: Put the installer on a draft GitHub release (only for a v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/draft-release.ps1 -Tag $env:GITHUB_REF_NAME
 
   format:
     name: Code format

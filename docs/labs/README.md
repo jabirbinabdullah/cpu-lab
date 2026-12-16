@@ -4,7 +4,7 @@
 Seven lab sheets, each for one session of about 90 minutes. Students work in pairs on a lab PC
 with CPU Lab installed. Each sheet says what to type, has tables to fill in, and ends with
 questions. Every expected value was checked in CPU Lab's DEBUG console or Inside the CPU models
-(version 0.8.0).
+(version 1.0.0).
 
 | Lab | Topic | CPU Lab page |
 | --- | --- | --- |

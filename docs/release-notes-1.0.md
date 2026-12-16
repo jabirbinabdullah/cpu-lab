@@ -1,8 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only -->
-# CPU Lab 1.0 release notes (draft)
-
-This is a draft for the GitHub release. It becomes final after the manual tests pass on a
-Windows PC (`docs/08-release.md`, part 5).
+# CPU Lab 1.0 release notes
 
 CPU Lab is a modern Windows successor to MS-DOS `DEBUG.COM`, made for teaching Sistem
 Mikroprosesor. Students write x86 and ARM assembly, step through it in a safe sandbox, look
@@ -26,7 +23,7 @@ inside program files, and watch a modern CPU pipeline, predict, cache and run ou
 
 ## Install
 
-Download `CpuLab-1.0.0-x64.zip`, unzip it, and follow `README.txt` inside (or
+Download `CpuLab-1.0.0-x64.zip` below, unzip it, and follow `README.txt` inside (or
 `docs/08-release.md`, part 4). You need administrator rights once per PC. Microsoft's runtime
 packages that CPU Lab needs come in the zip's `Dependencies` folder, so no other download is
 needed.

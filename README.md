@@ -8,9 +8,10 @@ sandbox, look inside program files, and watch how a modern processor pipelines, 
 and caches memory. It was made for the Sistem Mikroprosesor (Microprocessor Systems) course, for
 students, lecturers and lab assistants.
 
-> **Status:** version 0.8.0, a release candidate for 1.0. There is no download yet: the first
-> release comes after the app has been tested on lab PCs. Until then you can build it yourself
-> (see below).
+> **Download:** version 1.0 is on the
+> [Releases page](https://github.com/jabirbinabdullah/cpu-lab/releases). Get
+> `CpuLab-1.0.0-x64.zip`, unzip it and follow `README.txt` inside. You can also build it
+> yourself (see below).
 
 ## Features
 

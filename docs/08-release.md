@@ -113,7 +113,7 @@ folder, so a newer version installs the same way.
 2. The first time, the script makes a **CPU Lab Classroom** signing certificate and keeps it in
    your Windows certificate store (Current User, Personal). Later runs use it again.
 3. When it finishes it prints `Done` in green and the name of the folder, for example
-   `out\release\CpuLab-0.8.0-x64`, plus a `.zip` of that folder.
+   `out\release\CpuLab-1.0.0-x64`, plus a `.zip` of that folder.
 
 The script checks the package before it says Done: the three engines, `CpuLab.exe` and the
 licence files must be inside, and Microsoft's runtime must not be (Windows installs it
@@ -123,11 +123,11 @@ separately, see Part 6). If a check fails, it lists what is wrong in red.
 
 | File | What it is |
 | --- | --- |
-| `CpuLab-0.8.0-x64.msix` | The installer package (signed). |
+| `CpuLab-1.0.0-x64.msix` | The installer package (signed). |
 | `CpuLab-classroom.cer` | The public part of the signing certificate. Lab PCs need it to trust the package. It is safe to share. |
 | `Install-CpuLab.ps1` | Installs the certificate, Microsoft's packages from `Dependencies`, and CPU Lab for every user of the PC. |
 | `Dependencies\` | Microsoft's own packages that CPU Lab needs: the Visual C++ runtime (`Microsoft.VCLibs`) and the Windows App SDK runtime. |
-| `CpuLab-0.8.0-source.zip` | CPU Lab's source code, so the GPL source goes with every copy. |
+| `CpuLab-1.0.0-source.zip` | CPU Lab's source code, so the GPL source goes with every copy. |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | The licences. |
 | `README.txt` | The install steps from Part 4, short version. |
 
@@ -144,7 +144,7 @@ has CPU Lab in its Start menu, including accounts made later.
 3. Go to the folder and run the script, for example:
 
    ```powershell
-   cd C:\Users\Public\Downloads\CpuLab-0.8.0-x64
+   cd C:\Users\Public\Downloads\CpuLab-1.0.0-x64
    powershell -ExecutionPolicy Bypass -File .\Install-CpuLab.ps1
    ```
 
@@ -172,10 +172,12 @@ Nothing in this list goes public until you say yes.
 2. Do the manual tests in `docs/06-manual-tests.md` on that PC, including section 7 (installer).
    Note every Fail; I fix them and you rebuild.
 3. Change the version from 0.8.0 to 1.0.0 in the six files listed in `CLAUDE.md` (I can do this).
-4. Get the installer again, so the files are called `CpuLab-1.0.0-x64`.
-5. Tag the release in Git as `v1.0.0` and create a GitHub release with the installer folder
-   from Part 3 (as a `.zip`) and the release notes in `docs/release-notes-1.0.md`. The
-   repository is public, so anyone can download it.
+4. Bring the work into `main`, then tag that commit `v1.0.0` and push the tag. GitHub builds,
+   signs and tests the installer again, and makes a **draft** release with
+   `CpuLab-1.0.0-x64.zip`, `CpuLab-1.0.0-source.zip` and the text of
+   `docs/release-notes-1.0.md` (`scripts/draft-release.ps1`).
+5. Check the draft on the repository's Releases page, then press **Publish release**. The
+   repository is public, so anyone can download it from then on.
 6. Share the `.zip` with the lab technicians. Students get CPU Lab from the lab PCs.
 
 ## Part 6. Decisions behind the installer

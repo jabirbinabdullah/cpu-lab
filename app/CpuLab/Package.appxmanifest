@@ -21,7 +21,7 @@
   <Identity
     Name="CpuLab"
     Publisher="CN=CPU Lab Classroom"
-    Version="0.8.0.0" />
+    Version="1.0.0.0" />
 
   <Properties>
     <DisplayName>CPU Lab</DisplayName>

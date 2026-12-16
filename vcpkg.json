@@ -1,6 +1,6 @@
 {
   "name": "cpu-lab",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "CPU Lab: a modern successor to MS-DOS DEBUG.COM for teaching microprocessors",
   "license": "GPL-2.0-only",
   "dependencies": [

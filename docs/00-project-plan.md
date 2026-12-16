@@ -32,5 +32,5 @@ and ARM (RISC).
 6. Testing: full test pass, including classroom scenarios.
 7. Audit: code review, security review, accessibility, performance.
 8. Release: signed MSIX installer, user guide, sample lab exercises.
-   Status: installer, user guide and seven lab sheets done (version 0.8.0). Waiting for the first
-   build on a Windows PC and the manual tests before version 1.0 (`docs/08-release.md`, part 5).
+   Status: installer, user guide and seven lab sheets done. Version 1.0.0 released on GitHub
+   (`docs/08-release.md`, part 5).
