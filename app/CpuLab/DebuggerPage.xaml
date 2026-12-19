@@ -100,7 +100,6 @@
                              FontFamily="{StaticResource MonoFont}"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             PlaceholderText="Type your program here, one instruction per line, then press Ctrl+Enter.&#x0a;&#x0a;Or type A 100 in the DEBUG console below (x86-16).&#x0a;&#x0a;Or press Example or Open."
                              AutomationProperties.Name="Assembly source" />
                 </Grid>
             </Border>

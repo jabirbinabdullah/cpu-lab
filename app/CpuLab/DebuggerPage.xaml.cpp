@@ -52,6 +52,7 @@ std::wstring lowerExtension(std::filesystem::path const& path) {
 
 void DebuggerPage::InitializeComponent() {
     DebuggerPageT<DebuggerPage>::InitializeComponent();
+    SourceBox().PlaceholderText(ui::wide(cpulab::viewmodel::DebuggerViewModel::sourceHint()));
 
     auto& state = AppState::instance();
     for (const Mode mode : kAllModes) {

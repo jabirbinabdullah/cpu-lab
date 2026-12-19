@@ -137,6 +137,8 @@ class DebuggerViewModel {
     [[nodiscard]] Expected<std::string> sourceFromMemory() const;
     /// What to type next in the DEBUG console.
     [[nodiscard]] std::string consoleHint() const;
+    /// What an empty Source box says. Its lines are short, since the box does not wrap.
+    [[nodiscard]] static std::string sourceHint();
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }
     [[nodiscard]] std::uint64_t instructionsRun() const noexcept { return instructions_; }
     [[nodiscard]] const std::string& status() const noexcept { return status_; }

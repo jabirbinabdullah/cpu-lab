@@ -621,15 +621,26 @@ Expected<std::string> DebuggerViewModel::sourceFromMemory() const {
     return source;
 }
 
+std::string DebuggerViewModel::sourceHint() {
+    return "Type a program\n"
+           "here, then press\n"
+           "Ctrl+Enter.\n\n"
+           "Or type A 100 in\n"
+           "the DEBUG console\n"
+           "below (x86-16).\n\n"
+           "Or press Example\n"
+           "or Open.";
+}
+
 std::string DebuggerViewModel::consoleHint() const {
     const std::string prompt = consolePrompt();
     if (prompt == "-") {
-        return "Type a DEBUG command such as R, A, D or T, then press Enter. Type ? for help.";
+        return "Command: R, A, D, T. Type ? for help.";
     }
     if (prompt == ":") {
-        return "Type the new value and press Enter, or press Enter to keep the old one.";
+        return "New value, or Enter to keep the old one.";
     }
-    return "Type one instruction and press Enter. Press Enter on an empty line to finish.";
+    return "Empty line + Enter to finish.";
 }
 
 std::string DebuggerViewModel::console(std::string_view line) {
