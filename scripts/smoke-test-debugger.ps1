@@ -242,6 +242,26 @@ if (-not $again) { throw 'Ctrl+Enter in the instruction list did not assemble th
 Write-Host '    OK: Ctrl+Enter assembles from the instruction list.'
 
 $transform.Resize($before.Width, $before.Height)
+
+# Type a program with A in the DEBUG console, then copy it into Source.
+$tab = Find-Element $window 'DEBUG console'
+$isTab = New-Object System.Windows.Automation.AndCondition(
+    (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'DEBUG console')),
+    (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)))
+$tab = $window.FindFirst($Scope::Descendants, $isTab)
+$tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+$console = Find-Element $window 'DEBUG command'
+foreach ($line in 'A 100', 'MOV AX,5', '') {
+    $console.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($line)
+    $console.SetFocus()
+    Send-Shortcut '{ENTER}'
+}
+$source.SetValue('')
+Press $window 'Copy to Source'
+Start-Sleep -Seconds 1
+if ($source.Current.Value -notmatch 'mov ax, 5') { throw "Copy to Source did not copy the program: $($source.Current.Value)" }
+Write-Host '    OK: a program typed with A can be copied to Source.'
+
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
 
 Write-Host '==> About page'

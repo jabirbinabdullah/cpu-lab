@@ -571,6 +571,48 @@ std::string DebuggerViewModel::consolePrompt() const {
     return console_ ? console_->prompt() : "-";
 }
 
+Expected<std::string> DebuggerViewModel::sourceFromMemory() const {
+    const Address start = programStart(mode_);
+    Address end = start + program_.size();
+    if (console_) {
+        end = std::max(end, console_->assembledEnd());
+    }
+    if (!machine_ || end <= start) {
+        return Error{"There is no program to copy. Type one with A first; it has to start at " +
+                     address(mode_, start) + "."};
+    }
+    if (end - start > 0x10000) {
+        return Error{"The program is too long to copy to Source (more than 64 KB)."};
+    }
+    const auto bytes = machine_->readMemory(start, static_cast<std::size_t>(end - start));
+    if (!bytes) {
+        return Error{bytes.error()};
+    }
+    const Assembler assembler(mode_);
+    const Address first = start - segmentBase(mode_);
+    std::string source;
+    for (std::size_t at = 0; at < bytes->size();) {
+        const auto rest = std::span<const std::uint8_t>(*bytes).subspan(at);
+        const auto ins = disassembler_.decodeOne(rest, first + at);
+        const std::size_t length = ins ? ins->bytes.size() : 1;
+        // Keep the instruction only if assembling its text gives the same bytes back.
+        const auto back = ins ? assembler.assemble(ins->text(), first + at)
+                              : Expected<Bytes>(Error{"not an instruction"});
+        if (back && *back == ins->bytes) {
+            source += ins->text() + "\n";
+        } else {
+            for (std::size_t i = 0; i < length; ++i) {
+                source += ".byte " + std::to_string(rest[i]) + "\n";
+            }
+        }
+        at += length;
+    }
+    if (const auto whole = assembler.assemble(source, first); !whole || *whole != *bytes) {
+        return Error{"This code cannot be written out as source."};
+    }
+    return source;
+}
+
 std::string DebuggerViewModel::consoleHint() const {
     const std::string prompt = consolePrompt();
     if (prompt == "-") {

@@ -291,6 +291,37 @@ fire_and_forget DebuggerPage::OnExample(IInspectable const&, RoutedEventArgs con
     OnAssemble(nullptr, nullptr);
 }
 
+fire_and_forget DebuggerPage::OnCopyToSource(IInspectable const&, RoutedEventArgs const&) {
+    const auto strong = get_strong();
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        co_return;
+    }
+    const auto copied = vm->sourceFromMemory();
+    if (!copied) {
+        showResult({false, copied.error()}, L"Nothing was copied");
+        co_return;
+    }
+    const auto typed = cpulab::viewmodel::normalizeNewlines(ui::narrow(SourceBox().Text()));
+    if (!typed.empty() && typed != *copied) {
+        ContentDialog dialog;
+        dialog.XamlRoot(XamlRoot());
+        dialog.Title(box_value(L"Replace the source?"));
+        dialog.Content(box_value(L"The program in memory will replace your source, including its "
+                                 L"comments and labels."));
+        dialog.PrimaryButtonText(L"Replace");
+        dialog.CloseButtonText(L"Cancel");
+        dialog.DefaultButton(ContentDialogButton::Close);
+        if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) {
+            co_return;
+        }
+    }
+    SourceBox().Text(ui::wide(*copied));
+    SourceTitle().Text(L"Source");
+    AppState::instance().debuggerFile.clear();
+    announce(L"Copied to Source. Press Save to keep it.");
+}
+
 void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
     auto& state = AppState::instance();
     auto* vm = state.debugger();
