@@ -128,6 +128,14 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 | F-CLS4 | User interface in English and Bahasa Indonesia | Should |
 | F-CLS5 | Built-in sample programs (hello world, loops, string copy, stack and calls) for each CPU | Should |
 | F-CLS6 | Guided lab mode: step-by-step exercises with checks | Could |
+| F-CLS7 | Predict, then step: type the expected register or flag value and have it checked (planned for 1.1) | Should |
+
+### Input, output and interrupts (added 19 December 2026, see 09-roadmap.md)
+
+| ID | Feature | Priority |
+|---|---|---|
+| F-IO1 | Virtual devices on simulated ports: LEDs, switches and a 7-segment display, used with IN and OUT | Should |
+| F-IO2 | Interrupts: a vector table, student handlers, timer and keyboard interrupts, polling compared with interrupts | Should |
 
 ### Inside the CPU: microarchitecture simulator (added 13 December 2026)
 
