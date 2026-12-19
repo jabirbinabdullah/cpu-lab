@@ -222,6 +222,18 @@ if (-not $listed) { throw 'Ctrl+Enter in the source box did not assemble the pro
 if ($source.Current.Value -ne $typed) { throw "Ctrl+Enter changed the source to: $($source.Current.Value)" }
 Assert-Running 'after pressing Ctrl+Enter'
 Write-Host '    OK: Ctrl+Enter assembles from the source box.'
+# The instruction list uses Enter itself, so try from there too.
+$source.SetValue('mov cx, 9')
+$listed.SetFocus()
+Send-Shortcut '^{ENTER}'
+$null = Find-Element $window 'CPU to simulate'
+$deadline = (Get-Date).AddSeconds(5)
+do {
+    $again = $window.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { $_.Current.Name -match 'mov cx, 9, next to run' } | Select-Object -First 1
+} until ($again -or (Get-Date) -gt $deadline)
+if (-not $again) { throw 'Ctrl+Enter in the instruction list did not assemble the program.' }
+Write-Host '    OK: Ctrl+Enter assembles from the instruction list.'
 
 $transform.Resize($before.Width, $before.Height)
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'

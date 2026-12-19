@@ -9,7 +9,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     NavigationCacheMode="Required"
-    KeyboardAcceleratorPlacementMode="Hidden">
+    KeyboardAcceleratorPlacementMode="Hidden"
+    PreviewKeyDown="OnPreviewKey">
 
     <!-- On the page, not on the buttons: a button in the toolbar's "more" menu gets no keys. -->
     <Page.KeyboardAccelerators>
