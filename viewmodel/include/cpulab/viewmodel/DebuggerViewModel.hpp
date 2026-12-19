@@ -153,6 +153,8 @@ class DebuggerViewModel {
     std::vector<Address> savedBreakpoints_;
     std::optional<RegisterSet> previous_;
     std::set<Address> changedMemory_;
+    [[nodiscard]] bool nothingToRun() const;
+
     std::string output_;
     bool outputDropped_ = false; ///< the last action printed more than output_ can hold
     std::string status_;

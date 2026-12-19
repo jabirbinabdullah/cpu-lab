@@ -18,7 +18,7 @@ di bagian bawah.
 Halaman ini adalah versi modern dari DEBUG.COM.
 
 1. Pada **CPU to simulate**, pilih prosesornya: x86 16-bit (seperti DEBUG), x86 32-bit,
-   x86 64-bit, ARM 32-bit, Thumb, atau ARM64. Masing-masing dilengkapi program contoh.
+   x86 64-bit, ARM 32-bit, Thumb, atau ARM64. **Source** awalnya kosong; tekan **Example** untuk memuat program contoh bagi CPU yang dipilih.
 2. Ketik program Anda di **Source**, satu instruksi per baris, lalu tekan **Assemble** (Ctrl+Enter).
    **Code** kemudian menampilkan setiap instruksi beserta alamat dan byte-nya.
    Di **Source**, angka dibaca sebagai desimal kecuali Anda menuliskannya sebagai heksadesimal:

@@ -17,7 +17,7 @@ bottom.
 This is the modern version of DEBUG.COM.
 
 1. In **CPU to simulate**, pick the processor: x86 16-bit (like DEBUG), x86 32-bit, x86 64-bit,
-   ARM 32-bit, Thumb or ARM64. Each comes with a sample program.
+   ARM 32-bit, Thumb or ARM64. **Source** starts empty; press **Example** to load a sample program for the chosen CPU.
 2. Type your program in **Source**, one instruction per line, and press **Assemble** (Ctrl+Enter).
    **Code** then shows each instruction with its address and its bytes.
    In **Source**, numbers are decimal unless you write them as hex: `0x1F` or `1Fh` (a hex

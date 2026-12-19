@@ -30,7 +30,7 @@ Step-by-step version for testers: [testing/debugger-checklist.md](testing/debugg
 | M7 | F-STACK | Assemble `push ax`, `push bx`, `pop cx` in x86 16-bit and step through it. | The Stack panel grows by two words, then shrinks by one; SP moves each time. | |
 | M8 | Q4, S3 | Assemble `x: jmp x` and press **Run** (F5). | The run stops by itself after the instruction limit, with a message. The window stays usable. | |
 | M9 | Q4 | In the source box type a line that starts with `+`, `[` or `?`, or paste a line with a strange character, then press **Assemble** (Ctrl+Enter). | A clear error that names the problem. The app does not freeze (this froze the assembler before Phase 6). | |
-| M10 | F-CLS5, F-CLS2 | 1. Pick each CPU in turn and load its sample program. 2. **Save** it as `test.asm`, **Reset**, then **Open** `test.asm`. | Every sample assembles and runs. The opened file matches what was saved. | |
+| M10 | F-CLS5, F-CLS2 | 1. Pick each CPU in turn and press **Example**. 2. **Save** it as `test.asm`, **Reset**, then **Open** `test.asm`. | Every sample assembles and runs. The opened file matches what was saved. | |
 | M11 | Breakpoints | Double-click a code line, then press **Run**. | Run stops at that line. Double-click again removes the breakpoint. | |
 
 ## 2. File Inspector page

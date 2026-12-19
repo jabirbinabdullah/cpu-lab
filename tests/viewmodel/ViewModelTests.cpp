@@ -17,10 +17,20 @@
 namespace cpulab::viewmodel {
 namespace {
 
-std::unique_ptr<DebuggerViewModel> make(Mode mode) {
+std::unique_ptr<DebuggerViewModel> makeEmpty(Mode mode) {
     auto vm = DebuggerViewModel::create(mode);
     EXPECT_TRUE(vm.ok()) << (vm.ok() ? "" : vm.error());
     return vm.ok() ? std::move(vm).value() : nullptr;
+}
+
+/// A view model with the CPU's sample program loaded, as after pressing Example.
+std::unique_ptr<DebuggerViewModel> make(Mode mode) {
+    auto vm = makeEmpty(mode);
+    if (vm) {
+        const auto r = vm->loadSource(DebuggerViewModel::sampleProgram(mode));
+        EXPECT_TRUE(r.ok) << r.message;
+    }
+    return vm;
 }
 
 const RegisterRow* reg(const std::vector<RegisterRow>& rows, std::string_view name) {
@@ -30,6 +40,20 @@ const RegisterRow* reg(const std::vector<RegisterRow>& rows, std::string_view na
 }
 
 class EveryMode : public ::testing::TestWithParam<Mode> {};
+
+// F-CLS5: the examples are offered, not loaded, so the Debugger starts empty.
+TEST_P(EveryMode, StartsEmptyAndSaysHowToBegin) {
+    auto vm = makeEmpty(GetParam());
+    ASSERT_TRUE(vm);
+    EXPECT_TRUE(vm->source().empty());
+    EXPECT_TRUE(vm->code().empty());
+    EXPECT_NE(vm->status().find("No program yet"), std::string::npos) << vm->status();
+    for (const auto& result : {vm->step(), vm->run()}) {
+        EXPECT_TRUE(result.ok) << result.message;
+        EXPECT_NE(result.message.find("No program yet"), std::string::npos) << result.message;
+    }
+    EXPECT_EQ(vm->instructionsRun(), 0U);
+}
 
 TEST_P(EveryMode, SampleProgramPrintsHelloAndEnds) {
     auto vm = make(GetParam());
@@ -181,6 +205,25 @@ TEST(DebuggerViewModel, ProgramOutputStopsGrowingAtTheLimit) {
     EXPECT_EQ(vm->run().message.find("printed more than"), std::string::npos);
 }
 
+TEST(DebuggerViewModel, SwitchingCpuLeavesTheSourceEmpty) {
+    auto vm = make(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    ASSERT_TRUE(vm->setMode(Mode::Arm64).ok);
+    EXPECT_TRUE(vm->source().empty());
+    EXPECT_TRUE(vm->code().empty());
+}
+
+TEST(DebuggerViewModel, ProgramTypedInTheConsoleRunsWithoutSource) {
+    auto vm = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    for (const char* line : {"A 100", "MOV AX,5", ""}) {
+        vm->console(line);
+    }
+    EXPECT_FALSE(vm->code().empty());
+    ASSERT_TRUE(vm->step().ok);
+    EXPECT_EQ(vm->instructionsRun(), 1U);
+}
+
 TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
     auto vm = make(Mode::X86_16);
     ASSERT_TRUE(
@@ -196,11 +239,10 @@ TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
     EXPECT_TRUE(vm->finished());
 }
 
-TEST(DebuggerViewModel, ModeSwitchLoadsThatCpusSample) {
+TEST(DebuggerViewModel, ModeSwitchChangesTheCpu) {
     auto vm = make(Mode::X86_16);
     ASSERT_TRUE(vm->setMode(Mode::Arm64).ok);
     EXPECT_EQ(vm->mode(), Mode::Arm64);
-    EXPECT_NE(vm->source().find("svc"), std::string::npos);
     EXPECT_NE(reg(vm->registers(), "X0"), nullptr);
 }
 

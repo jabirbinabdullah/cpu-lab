@@ -60,6 +60,8 @@
                 <AppBarButton x:Name="BreakpointButton" Icon="Flag" Label="Breakpoint" Click="OnToggleBreakpoint" KeyboardAcceleratorTextOverride="F9"
                               ToolTipService.ToolTip="Set or clear a breakpoint on the selected line (F9)" />
                 <AppBarSeparator />
+                <AppBarButton x:Name="ExampleButton" Icon="Library" Label="Example" Click="OnExample"
+                              ToolTipService.ToolTip="Load the example program for this CPU" />
                 <AppBarButton x:Name="OpenButton" Icon="OpenFile" Label="Open" Click="OnOpen" KeyboardAcceleratorTextOverride="Ctrl+O"
                               ToolTipService.ToolTip="Open a source file (.asm) or a .COM program (Ctrl+O)" />
                 <AppBarButton x:Name="SaveButton" Icon="Save" Label="Save" Click="OnSave" KeyboardAcceleratorTextOverride="Ctrl+S"
@@ -89,6 +91,7 @@
                              FontFamily="{StaticResource MonoFont}"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             PlaceholderText="Type your program here, one instruction per line, then press Ctrl+Enter.&#x0a;&#x0a;Or type A 100 in the DEBUG console below (x86-16).&#x0a;&#x0a;Or press Example or Open."
                              AutomationProperties.Name="Assembly source" />
                 </Grid>
             </Border>

@@ -105,15 +105,14 @@ fire_and_forget DebuggerPage::OnModeChanged(IInspectable const&, SelectionChange
         co_return;
     }
 
-    // Switching loads the new CPU's sample program, so ask before replacing the user's own work.
+    // Switching empties the source, so ask before throwing away the user's own work.
     const auto typed = cpulab::viewmodel::normalizeNewlines(ui::narrow(SourceBox().Text()));
-    if (typed != DebuggerViewModel::sampleProgram(previous)) {
+    if (!typed.empty() && typed != DebuggerViewModel::sampleProgram(previous)) {
         ContentDialog dialog;
         dialog.XamlRoot(XamlRoot());
         dialog.Title(box_value(L"Switch to " + ui::wide(cpulab::modeName(mode)) + L"?"));
-        dialog.Content(box_value(L"Your source will be replaced by the " +
-                                 ui::wide(cpulab::modeName(mode)) +
-                                 L" sample program. Save it first if you want to keep it."));
+        dialog.Content(
+            box_value(L"Your source will be cleared. Save it first if you want to keep it."));
         dialog.PrimaryButtonText(L"Switch");
         dialog.CloseButtonText(L"Cancel");
         dialog.DefaultButton(ContentDialogButton::Close);
@@ -263,6 +262,33 @@ void DebuggerPage::toggleSelectedBreakpoint() {
     if (rowChosen) {
         CodeList().SelectedIndex(index);
     }
+}
+
+fire_and_forget DebuggerPage::OnExample(IInspectable const&, RoutedEventArgs const&) {
+    const auto strong = get_strong();
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        co_return;
+    }
+    const auto example = DebuggerViewModel::sampleProgram(vm->mode());
+    const auto typed = cpulab::viewmodel::normalizeNewlines(ui::narrow(SourceBox().Text()));
+    if (!typed.empty() && typed != example) {
+        ContentDialog dialog;
+        dialog.XamlRoot(XamlRoot());
+        dialog.Title(box_value(L"Load the example?"));
+        dialog.Content(
+            box_value(L"Your source will be replaced. Save it first if you want to keep it."));
+        dialog.PrimaryButtonText(L"Load");
+        dialog.CloseButtonText(L"Cancel");
+        dialog.DefaultButton(ContentDialogButton::Close);
+        if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) {
+            co_return;
+        }
+    }
+    SourceBox().Text(ui::wide(example));
+    SourceTitle().Text(L"Source");
+    AppState::instance().debuggerFile.clear();
+    OnAssemble(nullptr, nullptr);
 }
 
 void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {

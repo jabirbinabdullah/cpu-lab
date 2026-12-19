@@ -12,6 +12,8 @@ namespace cpulab::viewmodel {
 namespace {
 
 constexpr std::size_t kBytesPerRow = 16;
+constexpr const char* kNoProgram =
+    "No program yet. Type one in Source and assemble it, or load the example.";
 constexpr std::size_t kOutputLimit = MachineOptions{}.consoleLimit;
 
 std::string outputFullMessage() {
@@ -103,7 +105,8 @@ DebuggerViewModel::~DebuggerViewModel() = default;
 
 Expected<std::unique_ptr<DebuggerViewModel>> DebuggerViewModel::create(Mode mode) {
     std::unique_ptr<DebuggerViewModel> vm(new DebuggerViewModel(mode));
-    if (const auto r = vm->loadSource(sampleProgram(mode)); !r.ok) {
+    // The Debugger starts empty; sampleProgram() is loaded only when the user asks for it.
+    if (const auto r = vm->rebuild(); !r.ok) {
         return Error{r.message};
     }
     return vm;
@@ -216,6 +219,9 @@ ActionResult DebuggerViewModel::rebuild() {
     changedMemory_.clear();
     output_.clear();
     instructions_ = 0;
+    if (program_.empty()) {
+        return finish({true, kNoProgram});
+    }
     return finish({true, "Ready. Press Step to run one instruction, or Run to run them all."});
 }
 
@@ -227,7 +233,7 @@ ActionResult DebuggerViewModel::setMode(Mode mode) {
     savedBreakpoints_.clear();
     source_.clear();
     program_.clear();
-    return loadSource(sampleProgram(mode));
+    return rebuild();
 }
 
 ActionResult DebuggerViewModel::loadSource(std::string_view text) {
@@ -295,9 +301,21 @@ void DebuggerViewModel::afterAction(bool fromStepRecord) {
     }
 }
 
+// Nothing was assembled or opened, and nothing was typed into memory at the next instruction.
+bool DebuggerViewModel::nothingToRun() const {
+    if (!program_.empty() || !machine_) {
+        return false;
+    }
+    const auto bytes = machine_->readMemory(machine_->pc(), kBytesPerRow);
+    return bytes && std::all_of(bytes->begin(), bytes->end(), [](auto b) { return b == 0; });
+}
+
 ActionResult DebuggerViewModel::step() {
     if (!machine_) {
         return finish({false, "No program is loaded."});
+    }
+    if (nothingToRun()) {
+        return finish({true, kNoProgram});
     }
     if (machine_->exited()) {
         return finish({false, "The program has ended. Press Reset to start it again."});
@@ -330,6 +348,9 @@ ActionResult DebuggerViewModel::step() {
 ActionResult DebuggerViewModel::run() {
     if (!machine_) {
         return finish({false, "No program is loaded."});
+    }
+    if (nothingToRun()) {
+        return finish({true, kNoProgram});
     }
     beforeAction();
     const auto result = machine_->run();
@@ -436,7 +457,7 @@ std::string DebuggerViewModel::flagsLine() const {
 
 std::vector<CodeRow> DebuggerViewModel::code(std::size_t maxRows) const {
     std::vector<CodeRow> rows;
-    if (!machine_ || maxRows == 0) {
+    if (!machine_ || maxRows == 0 || nothingToRun()) {
         return rows;
     }
     const Address base = segmentBase(mode_);
