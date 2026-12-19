@@ -238,13 +238,27 @@ TEST(DebuggerViewModel, ProgramTypedInTheConsoleRunsWithoutSource) {
 }
 
 // G: the console says what it expects, since leaving A is not obvious.
+// G: a hint that does not fit its box is cut off, and the student loses the end of it.
+TEST(DebuggerViewModel, HintsAreShortEnoughToBeReadInFull) {
+    auto vm = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    for (const char* line : {"", "A 100", "", "R AX"}) {
+        vm->console(line);
+        EXPECT_LE(vm->consoleHint().size(), 45U) << vm->consoleHint();
+    }
+    std::istringstream lines(DebuggerViewModel::sourceHint());
+    for (std::string line; std::getline(lines, line);) {
+        EXPECT_LE(line.size(), 20U) << line;
+    }
+}
+
 TEST(DebuggerViewModel, ConsoleHintFollowsWhatTheConsoleWaitsFor) {
     auto vm = makeEmpty(Mode::X86_16);
     ASSERT_TRUE(vm);
     EXPECT_EQ(vm->consolePrompt(), "-");
     EXPECT_NE(vm->consoleHint().find("?"), std::string::npos) << vm->consoleHint();
     vm->console("A 100");
-    EXPECT_NE(vm->consoleHint().find("empty line to finish"), std::string::npos)
+    EXPECT_NE(vm->consoleHint().find("Empty line + Enter to finish"), std::string::npos)
         << vm->consoleHint();
     vm->console("");
     vm->console("R AX");

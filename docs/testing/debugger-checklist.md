@@ -27,7 +27,8 @@ You can test a few at a time: each test starts fresh.
 | Status line (very bottom) | What just happened |
 
 **Start fresh** before each test: pick the CPU named in the test (choose **Switch** if asked),
-**Source** is then empty; load the program the test gives you, if any. Choosing the CPU that is already
+**Source** is then empty (its hint, like the one in the **DEBUG console** box, must be readable to the
+end); load the program the test gives you, if any. Choosing the CPU that is already
 selected changes nothing, so to clear memory and the console, close and reopen CPU Lab.
 
 **To load a program:** click in **Source**, press Ctrl+A, type the program, press Ctrl+Enter.

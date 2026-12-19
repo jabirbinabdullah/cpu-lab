@@ -130,8 +130,9 @@ untuk mengulang (lihat peringatan di atas).
 ## 6. Membuka, contoh, dan CPU lain
 
 - **Example** memuat program contoh untuk CPU yang dipilih.
-- **Open** (Ctrl+O) membuka file `.asm`, atau program `.COM`. Untuk `.COM`, **Source** kosong;
-  **Copy to Source** dapat menuliskannya sebagai teks.
+- **Open** (Ctrl+O) membuka file `.asm`, atau program `.COM`. Untuk `.COM`, **Source** hanya berisi
+  dua baris komentar, dan instruksinya tampil di panel **Code**. **Copy to Source** (di tab
+  **DEBUG console**) dapat menuliskannya sebagai teks; aplikasi bertanya dulu sebelum menggantinya.
 - Mengganti CPU mengosongkan **Source** dan memori. Simpan dulu pekerjaan Anda.
 
 ## 7. Daftar perintah console
