@@ -178,10 +178,17 @@
                             <TextBlock x:Name="ConsoleText" FontFamily="{StaticResource MonoFont}" FontSize="13"
                                        IsTextSelectionEnabled="True" TextWrapping="NoWrap" />
                         </ScrollViewer>
-                        <TextBox x:Name="ConsoleInput" Grid.Row="1" FontFamily="{StaticResource MonoFont}"
-                                 PlaceholderText="Type a DEBUG command such as R, D, U or T, then press Enter. Type ? for help."
-                                 KeyDown="OnConsoleKeyDown" IsSpellCheckEnabled="False"
-                                 AutomationProperties.Name="DEBUG command" />
+                        <Grid Grid.Row="1" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ConsolePrompt" VerticalAlignment="Center"
+                                       FontFamily="{StaticResource MonoFont}" />
+                            <TextBox x:Name="ConsoleInput" Grid.Column="1" FontFamily="{StaticResource MonoFont}"
+                                     KeyDown="OnConsoleKeyDown" IsSpellCheckEnabled="False"
+                                     AutomationProperties.Name="DEBUG command" />
+                        </Grid>
                     </Grid>
                 </TabViewItem>
                 <TabViewItem Header="Program output" IsClosable="False">

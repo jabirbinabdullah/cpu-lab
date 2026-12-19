@@ -626,6 +626,10 @@ void DebuggerPage::drawConsole() {
     ConsoleText().Text(log.empty()
                            ? hstring{L"The classic DEBUG commands work here. Type ? to list them."}
                            : ui::wide(log));
+    if (const auto* vm = AppState::instance().debugger()) {
+        ConsolePrompt().Text(ui::wide(vm->consolePrompt()));
+        ConsoleInput().PlaceholderText(ui::wide(vm->consoleHint()));
+    }
     ConsoleScroll().UpdateLayout();
     ConsoleScroll().ChangeView(nullptr, ConsoleScroll().ScrollableHeight(), nullptr);
 }
