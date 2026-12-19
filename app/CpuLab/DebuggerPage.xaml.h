@@ -25,6 +25,7 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
     void OnToggleBreakpoint(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnCodeDoubleTapped(IInspectable const&,
                             Microsoft::UI::Xaml::Input::DoubleTappedRoutedEventArgs const&);
+    fire_and_forget OnExample(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnOpen(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnSave(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnShortcut(Microsoft::UI::Xaml::Input::KeyboardAccelerator const& sender,

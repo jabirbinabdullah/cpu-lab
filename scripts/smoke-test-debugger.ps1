@@ -150,10 +150,16 @@ if ($process.MainWindowHandle -eq [IntPtr]::Zero) { throw 'CpuLab.exe never show
 $window = $A::FromHandle($process.MainWindowHandle)
 Write-Host '    The main window is open; the Debugger page is the first page.'
 
+$startSource = (Find-Element $window 'Assembly source').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+if ($startSource.Current.Value) { throw "The Debugger should start empty, but the source holds: $($startSource.Current.Value)" }
+
 foreach ($mode in 'x86-16', 'x86-32', 'x86-64', 'ARM32', 'Thumb', 'ARM64') {
     Write-Host "==> $mode"
     Select-Mode $window $mode
     Assert-Running "after switching to $mode"
+    Press $window 'Example'
+    Assert-Running "after loading the example in $mode"
+    if (-not $startSource.Current.Value) { throw "Example did not put a program in the source box in $mode." }
     foreach ($n in 1..3) {
         Press $window 'Step'
         Assert-Running "after pressing Step ($n) in $mode"
