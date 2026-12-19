@@ -15,7 +15,8 @@ di bagian bawah.
 
 ## Debugger
 
-Halaman ini adalah versi modern dari DEBUG.COM.
+Halaman ini adalah versi modern dari DEBUG.COM. Petunjuk langkah demi langkah ada di
+[Manual Pengoperasian Debugger](manual-debugger.md).
 
 1. Pada **CPU to simulate**, pilih prosesornya: x86 16-bit (seperti DEBUG), x86 32-bit,
    x86 64-bit, ARM 32-bit, Thumb, atau ARM64. **Source** awalnya kosong; tekan **Example** untuk memuat program contoh bagi CPU yang dipilih.
