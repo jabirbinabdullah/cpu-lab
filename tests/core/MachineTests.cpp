@@ -207,6 +207,42 @@ TEST(MachineLimits, HistoryDropsOldestStepsWhenItGrowsTooBig) {
     EXPECT_EQ(m->historySize(), 0U);
 }
 
+// F-HIST and check 9: code changed after it has run must run in its new form.
+TEST(Machine, CodeWrittenAfterItRanRunsInItsNewForm) {
+    auto m = loaded(Mode::X86_16, "mov ax, 0x1234");
+    ASSERT_TRUE(m->step().ok());
+    const Address start = MemoryLayout::linear(MemoryLayout::kDosSegment, 0x100);
+    ASSERT_TRUE(m->writeMemory(start, Bytes{0xB8, 0x01, 0x00})); // mov ax, 1
+    ASSERT_TRUE(m->setPc(start));
+    ASSERT_TRUE(m->step().ok());
+    EXPECT_EQ(m->registers().value("AX"), 1U);
+}
+
+TEST(Machine, Arm64CodeWrittenAfterItRanRunsInItsNewForm) {
+    auto m = loaded(Mode::Arm64, "mov x0, #5");
+    ASSERT_TRUE(m->step().ok());
+    Assembler as(Mode::Arm64);
+    const auto code = as.assemble("mov x0, #7", MemoryLayout::kFlatCode);
+    ASSERT_TRUE(code.ok()) << code.error();
+    ASSERT_TRUE(m->writeMemory(MemoryLayout::kFlatCode, *code));
+    ASSERT_TRUE(m->setPc(MemoryLayout::kFlatCode));
+    ASSERT_TRUE(m->step().ok());
+    EXPECT_EQ(m->registers().value("X0"), 7U);
+}
+
+TEST(Machine, UndoRestoresCodeThatTheProgramChanged) {
+    // The program changes its own "mov ax, 1" into "mov ax, 2" and jumps back to it.
+    auto m = loaded(Mode::X86_16, "mov ax, 1; mov byte ptr [0x101], 2; jmp 0x100");
+    for (int i = 0; i < 4; ++i) {
+        ASSERT_TRUE(m->step().ok());
+    }
+    ASSERT_EQ(m->registers().value("AX"), 2U);
+    while (m->undo()) {
+    }
+    ASSERT_TRUE(m->step().ok());
+    EXPECT_EQ(m->registers().value("AX"), 1U);
+}
+
 TEST(MachineProbe, ModernX86Extensions) {
     struct Probe {
         const char* name;
