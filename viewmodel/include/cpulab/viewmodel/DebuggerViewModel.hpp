@@ -133,6 +133,8 @@ class DebuggerViewModel {
     /// such as "075A:0103 " while assembling with A.
     [[nodiscard]] std::string consolePrompt() const;
     /// Everything the program printed since it was loaded.
+    /// The program in memory (loaded, or typed with A) written out as source text.
+    [[nodiscard]] Expected<std::string> sourceFromMemory() const;
     /// What to type next in the DEBUG console.
     [[nodiscard]] std::string consoleHint() const;
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }

@@ -323,6 +323,7 @@ std::string DebugConsole::assembleLine(std::string_view text) {
     if (auto s = machine_.writeMemory(linear(*assembling_), *code); !s) {
         return error(s.error());
     }
+    assembledEnd_ = std::max(assembledEnd_, linear(*assembling_) + code->size());
     assembling_->offset += code->size();
     return {};
 }

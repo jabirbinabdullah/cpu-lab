@@ -41,6 +41,19 @@ const RegisterRow* reg(const std::vector<RegisterRow>& rows, std::string_view na
 
 class EveryMode : public ::testing::TestWithParam<Mode> {};
 
+// F-CLS2: code in memory can become source again, byte for byte, so that it can be saved.
+TEST_P(EveryMode, SourceFromMemoryRunsLikeTheOriginal) {
+    auto vm = make(GetParam());
+    ASSERT_TRUE(vm);
+    const auto copied = vm->sourceFromMemory();
+    ASSERT_TRUE(copied.ok()) << copied.error();
+    auto again = makeEmpty(GetParam());
+    const auto loaded = again->loadSource(*copied);
+    ASSERT_TRUE(loaded.ok) << loaded.message << "\n" << *copied;
+    EXPECT_TRUE(again->run().ok);
+    EXPECT_NE(again->programOutput().find("Hello, world!"), std::string::npos) << *copied;
+}
+
 // F-CLS5: the examples are offered, not loaded, so the Debugger starts empty.
 TEST_P(EveryMode, StartsEmptyAndSaysHowToBegin) {
     auto vm = makeEmpty(GetParam());
@@ -237,6 +250,26 @@ TEST(DebuggerViewModel, ConsoleHintFollowsWhatTheConsoleWaitsFor) {
     vm->console("R AX");
     EXPECT_EQ(vm->consolePrompt(), ":");
     EXPECT_NE(vm->consoleHint().find("keep"), std::string::npos) << vm->consoleHint();
+}
+
+TEST(DebuggerViewModel, ProgramTypedWithACanBeCopiedToSource) {
+    auto vm = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    EXPECT_FALSE(vm->sourceFromMemory().ok()); // nothing typed yet
+    for (const char* line : {"A 100", "MOV AX,5", "ADD AX,A", "MOV [200],AX", "JMP 100", ""}) {
+        vm->console(line);
+    }
+    const auto copied = vm->sourceFromMemory();
+    ASSERT_TRUE(copied.ok()) << copied.error();
+    EXPECT_EQ(copied->find(".byte"), std::string::npos) << *copied;
+    auto again = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(again->loadSource(*copied).ok) << *copied;
+    const auto mine = vm->code();
+    const auto theirs = again->code();
+    ASSERT_GE(theirs.size(), 4U);
+    for (std::size_t i = 0; i < 4; ++i) {
+        EXPECT_EQ(theirs[i].bytesText, mine[i].bytesText) << *copied;
+    }
 }
 
 TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
