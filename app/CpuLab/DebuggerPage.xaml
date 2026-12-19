@@ -8,7 +8,21 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    NavigationCacheMode="Required">
+    NavigationCacheMode="Required"
+    KeyboardAcceleratorPlacementMode="Hidden">
+
+    <!-- On the page, not on the buttons: a button in the toolbar's "more" menu gets no keys. -->
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="F7" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F10" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F11" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F11" Modifiers="Shift" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F5" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F5" Modifiers="Control,Shift" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="F9" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="O" Modifiers="Control" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="S" Modifiers="Control" Invoked="OnShortcut" />
+    </Page.KeyboardAccelerators>
 
     <Grid Padding="16,4,16,12" RowSpacing="8">
         <Grid.RowDefinitions>
@@ -31,57 +45,24 @@
                       SelectionChanged="OnModeChanged" />
             <CommandBar Grid.Column="1" DefaultLabelPosition="Right" HorizontalAlignment="Left"
                         OverflowButtonVisibility="Auto" Background="Transparent">
-                <AppBarButton x:Name="AssembleButton" Icon="Accept" Label="Assemble" Click="OnAssemble"
-                              ToolTipService.ToolTip="Assemble the source and load it (F7)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F7" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
+                <AppBarButton x:Name="AssembleButton" Icon="Accept" Label="Assemble" Click="OnAssemble" KeyboardAcceleratorTextOverride="F7"
+                              ToolTipService.ToolTip="Assemble the source and load it (F7)" />
                 <AppBarSeparator />
-                <AppBarButton x:Name="StepButton" Icon="Next" Label="Step" Click="OnStep"
-                              ToolTipService.ToolTip="Run one instruction (F10 or F11)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F10" />
-                        <KeyboardAccelerator Key="F11" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
-                <AppBarButton x:Name="BackButton" Icon="Previous" Label="Back" Click="OnBack"
-                              ToolTipService.ToolTip="Undo the last instruction (Shift+F11)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F11" Modifiers="Shift" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
-                <AppBarButton x:Name="RunButton" Icon="Play" Label="Run" Click="OnRun"
-                              ToolTipService.ToolTip="Run until a breakpoint or the end (F5)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F5" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
-                <AppBarButton x:Name="ResetButton" Icon="Refresh" Label="Reset" Click="OnReset"
-                              ToolTipService.ToolTip="Start the program again (Ctrl+Shift+F5)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F5" Modifiers="Control,Shift" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
-                <AppBarButton x:Name="BreakpointButton" Icon="Flag" Label="Breakpoint" Click="OnToggleBreakpoint"
-                              ToolTipService.ToolTip="Set or clear a breakpoint on the selected line (F9)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="F9" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
+                <AppBarButton x:Name="StepButton" Icon="Next" Label="Step" Click="OnStep" KeyboardAcceleratorTextOverride="F10"
+                              ToolTipService.ToolTip="Run one instruction (F10 or F11)" />
+                <AppBarButton x:Name="BackButton" Icon="Previous" Label="Back" Click="OnBack" KeyboardAcceleratorTextOverride="Shift+F11"
+                              ToolTipService.ToolTip="Undo the last instruction (Shift+F11)" />
+                <AppBarButton x:Name="RunButton" Icon="Play" Label="Run" Click="OnRun" KeyboardAcceleratorTextOverride="F5"
+                              ToolTipService.ToolTip="Run until a breakpoint or the end (F5)" />
+                <AppBarButton x:Name="ResetButton" Icon="Refresh" Label="Reset" Click="OnReset" KeyboardAcceleratorTextOverride="Ctrl+Shift+F5"
+                              ToolTipService.ToolTip="Start the program again (Ctrl+Shift+F5)" />
+                <AppBarButton x:Name="BreakpointButton" Icon="Flag" Label="Breakpoint" Click="OnToggleBreakpoint" KeyboardAcceleratorTextOverride="F9"
+                              ToolTipService.ToolTip="Set or clear a breakpoint on the selected line (F9)" />
                 <AppBarSeparator />
-                <AppBarButton Icon="OpenFile" Label="Open" Click="OnOpen"
-                              ToolTipService.ToolTip="Open a source file (.asm) or a .COM program (Ctrl+O)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="O" Modifiers="Control" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
-                <AppBarButton Icon="Save" Label="Save" Click="OnSave"
-                              ToolTipService.ToolTip="Save the source (Ctrl+S)">
-                    <AppBarButton.KeyboardAccelerators>
-                        <KeyboardAccelerator Key="S" Modifiers="Control" />
-                    </AppBarButton.KeyboardAccelerators>
-                </AppBarButton>
+                <AppBarButton x:Name="OpenButton" Icon="OpenFile" Label="Open" Click="OnOpen" KeyboardAcceleratorTextOverride="Ctrl+O"
+                              ToolTipService.ToolTip="Open a source file (.asm) or a .COM program (Ctrl+O)" />
+                <AppBarButton x:Name="SaveButton" Icon="Save" Label="Save" Click="OnSave" KeyboardAcceleratorTextOverride="Ctrl+S"
+                              ToolTipService.ToolTip="Save the source (Ctrl+S)" />
             </CommandBar>
         </Grid>
 

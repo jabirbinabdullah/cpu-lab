@@ -184,6 +184,49 @@ void DebuggerPage::OnToggleBreakpoint(IInspectable const&, RoutedEventArgs const
     toggleSelectedBreakpoint();
 }
 
+void DebuggerPage::OnShortcut(Input::KeyboardAccelerator const& sender,
+                              Input::KeyboardAcceleratorInvokedEventArgs const& args) {
+    using winrt::Windows::System::VirtualKey;
+    using winrt::Windows::System::VirtualKeyModifiers;
+    const bool shift =
+        (sender.Modifiers() & VirtualKeyModifiers::Shift) == VirtualKeyModifiers::Shift;
+    args.Handled(true);
+    // A shortcut does nothing while its button is turned off.
+    const auto press = [this](AppBarButton const& button, auto handler) {
+        if (button.IsEnabled()) {
+            (this->*handler)(nullptr, nullptr);
+        }
+    };
+    switch (sender.Key()) {
+    case VirtualKey::F5:
+        shift ? press(ResetButton(), &DebuggerPage::OnReset)
+              : press(RunButton(), &DebuggerPage::OnRun);
+        break;
+    case VirtualKey::F7:
+        press(AssembleButton(), &DebuggerPage::OnAssemble);
+        break;
+    case VirtualKey::F9:
+        press(BreakpointButton(), &DebuggerPage::OnToggleBreakpoint);
+        break;
+    case VirtualKey::F10:
+        press(StepButton(), &DebuggerPage::OnStep);
+        break;
+    case VirtualKey::F11:
+        shift ? press(BackButton(), &DebuggerPage::OnBack)
+              : press(StepButton(), &DebuggerPage::OnStep);
+        break;
+    case VirtualKey::O:
+        press(OpenButton(), &DebuggerPage::OnOpen);
+        break;
+    case VirtualKey::S:
+        press(SaveButton(), &DebuggerPage::OnSave);
+        break;
+    default:
+        args.Handled(false);
+        break;
+    }
+}
+
 void DebuggerPage::OnCodeDoubleTapped(IInspectable const&,
                                       Input::DoubleTappedRoutedEventArgs const&) {
     toggleSelectedBreakpoint();
