@@ -9,8 +9,8 @@ aplikasi. Semua program berjalan di dalam sandbox, sehingga tidak dapat merusak 
 
 | Bagian | Isinya |
 | --- | --- |
-| Baris atas | Pilihan CPU, **Assemble**, **Step**, **Back**, **Run**, **Reset**, **Breakpoint**, **Example**, **Open**, **Save** |
-| **Source** (kiri) | Tempat mengetik program. Awalnya kosong |
+| Baris atas | Pilihan CPU, **Assemble**, **Step**, **Back**, **Run**, **Reset**, **Breakpoint**, **Open**, **Save** |
+| **Source** (kiri) | Tempat mengetik program. Awalnya kosong; tombol **Example** ada di atasnya |
 | **Code** (tengah) | Instruksi yang sudah dirakit, dengan alamat dan byte-nya. Panah menandai instruksi berikutnya |
 | **Registers** dan **Flags** (kanan) | Nilai yang baru berubah disorot |
 | Tab bawah | **Memory**, **Stack**, **Instruction encoding**, **DEBUG console**, **Program output** |
