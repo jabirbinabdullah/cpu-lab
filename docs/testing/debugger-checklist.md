@@ -18,7 +18,7 @@ You can test a few at a time: each test starts fresh.
 | Part of the page | What it is |
 | --- | --- |
 | **CPU to simulate** (top left) | x86-16, x86-32, x86-64, ARM32, Thumb, ARM64 |
-| Toolbar | **Assemble** F7, **Step** F10, **Back** Shift+F11, **Run** F5, **Reset** Ctrl+Shift+F5, **Breakpoint** F9, **Open** Ctrl+O, **Save** Ctrl+S |
+| Toolbar | **Assemble** Ctrl+Enter, **Step** F10, **Back** Shift+F11, **Run** F5, **Reset** Ctrl+Shift+F5, **Breakpoint** F9, **Open** Ctrl+O, **Save** Ctrl+S |
 | **Source** (left) | Where you type a program. Numbers are decimal unless written `0x..` |
 | **Code** (middle) | The assembled instructions. An arrow marks the next one, a dot marks a breakpoint |
 | **Registers** and **Flags** (right) | Changed values are highlighted |
@@ -29,7 +29,7 @@ You can test a few at a time: each test starts fresh.
 then press **Assemble**, unless the test gives you a program. Choosing the CPU that is already
 selected changes nothing, so to clear memory and the console, close and reopen CPU Lab.
 
-**To load a program:** click in **Source**, press Ctrl+A, type the program, press F7.
+**To load a program:** click in **Source**, press Ctrl+A, type the program, press Ctrl+Enter.
 
 **Console commands:** open the **DEBUG console** tab, type one line, press Enter. All numbers
 there are hexadecimal. "Empty line" means press Enter with nothing typed.
@@ -183,7 +183,7 @@ For each CPU:
 | Thumb | [ ] | [ ] |
 | ARM64 | [ ] | [ ] |
 
-For each row: pick the CPU, press F7, press F5, then Ctrl+S (save as `test.asm`), Ctrl+Shift+F5,
+For each row: pick the CPU, press Ctrl+Enter, press F5, then Ctrl+S (save as `test.asm`), Ctrl+Shift+F5,
 Ctrl+O (open `test.asm`).
 
 - [ ] Pass  - [ ] Fail

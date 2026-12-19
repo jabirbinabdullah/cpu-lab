@@ -54,7 +54,7 @@ resources, and no administrator rights needed.
 Already in place and confirmed by a scan of every page: every input, button and list has a
 name for screen readers (controls without a name are only containers such as tabs and scroll
 areas). Pipeline cells, flags and branch predictor states show text, not only colour.
-Keyboard shortcuts exist for every Debugger command (F5, F7, F10, Shift+F11 and others),
+Keyboard shortcuts exist for every Debugger command (F5, Ctrl+Enter, F10, Shift+F11 and others),
 Inside the CPU stepping, and opening files (Ctrl+O). Manual tests M25 to M27 and M32 to M33
 check the rest with Narrator and high contrast.
 

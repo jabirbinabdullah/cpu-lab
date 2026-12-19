@@ -19,7 +19,7 @@ Halaman ini adalah versi modern dari DEBUG.COM.
 
 1. Pada **CPU to simulate**, pilih prosesornya: x86 16-bit (seperti DEBUG), x86 32-bit,
    x86 64-bit, ARM 32-bit, Thumb, atau ARM64. Masing-masing dilengkapi program contoh.
-2. Ketik program Anda di **Source**, satu instruksi per baris, lalu tekan **Assemble** (F7).
+2. Ketik program Anda di **Source**, satu instruksi per baris, lalu tekan **Assemble** (Ctrl+Enter).
    **Code** kemudian menampilkan setiap instruksi beserta alamat dan byte-nya.
    Di **Source**, angka dibaca sebagai desimal kecuali Anda menuliskannya sebagai heksadesimal:
    `0x1F` atau `1Fh` (bilangan heksadesimal yang diawali huruf perlu diberi 0 di depannya:
@@ -141,7 +141,7 @@ suggest an idea**: tombol ini membuka halaman GitHub CPU Lab di browser Anda.
 | Tombol | Debugger | Inside the CPU |
 | --- | --- | --- |
 | F5 | Run | Play atau pause |
-| F7 | Assemble | |
+| Ctrl+Enter | Assemble | |
 | F10 | Step | Next |
 | Shift+F10 | | Previous |
 | Shift+F11 | Back | |

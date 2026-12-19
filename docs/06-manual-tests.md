@@ -29,7 +29,7 @@ Step-by-step version for testers: [testing/debugger-checklist.md](testing/debugg
 | M6 | F-HIST | Step three times, then press **Back** (Shift+F11) three times. | Registers and memory go back to how they were before each step. | |
 | M7 | F-STACK | Assemble `push ax`, `push bx`, `pop cx` in x86 16-bit and step through it. | The Stack panel grows by two words, then shrinks by one; SP moves each time. | |
 | M8 | Q4, S3 | Assemble `x: jmp x` and press **Run** (F5). | The run stops by itself after the instruction limit, with a message. The window stays usable. | |
-| M9 | Q4 | In the source box type a line that starts with `+`, `[` or `?`, or paste a line with a strange character, then press **Assemble** (F7). | A clear error that names the problem. The app does not freeze (this froze the assembler before Phase 6). | |
+| M9 | Q4 | In the source box type a line that starts with `+`, `[` or `?`, or paste a line with a strange character, then press **Assemble** (Ctrl+Enter). | A clear error that names the problem. The app does not freeze (this froze the assembler before Phase 6). | |
 | M10 | F-CLS5, F-CLS2 | 1. Pick each CPU in turn and load its sample program. 2. **Save** it as `test.asm`, **Reset**, then **Open** `test.asm`. | Every sample assembles and runs. The opened file matches what was saved. | |
 | M11 | Breakpoints | Double-click a code line, then press **Run**. | Run stops at that line. Double-click again removes the breakpoint. | |
 
@@ -69,7 +69,7 @@ hits). The page takes at most 64 reads, so either way works; the automated tests
 | ID | Checks | Scenario | Expected result | Result |
 |---|---|---|---|---|
 | M25 | F-CLS1, F-UI2 | **Lecture on a projector.** Connect a projector (or set Windows scaling to 150%). In **Settings**, set Editor text size to 24 and try each Colours choice. Then turn on Windows high contrast (Left Alt + Left Shift + Print Screen). | Code and registers are readable from the back of the room. Every page stays readable in high contrast, with no hidden text. | |
-| M26 | F-UI4, Q6 | **Keyboard only.** Unplug the mouse. Move through every page with Tab, Shift+Tab, arrows, Enter, Space, F5, F7, F10, Shift+F11. | Every button and box can be reached and used. Focus is always visible. | |
+| M26 | F-UI4, Q6 | **Keyboard only.** Unplug the mouse. Move through every page with Tab, Shift+Tab, arrows, Enter, Space, F5, Ctrl+Enter, F10, Shift+F11. | Every button and box can be reached and used. Focus is always visible. | |
 | M27 | Q6 | **Screen reader.** Turn on Narrator (Ctrl + Windows + Enter). Visit each page and step once in the Debugger and in Inside the CPU. | Narrator reads each control's name, the new register values and the "What is happening" text. | |
 | M28 | Q3 | **Lab PC without admin rights or internet.** Install CPU Lab once as an administrator (M36), then sign in to a student account that has no admin rights, unplug the network, and start CPU Lab from the Start menu. | It starts and every page works. | |
 | M29 | Q1 | **Older lab PC.** Start CPU Lab on Windows 10 version 1809 or newer. | It starts and every page works. | |

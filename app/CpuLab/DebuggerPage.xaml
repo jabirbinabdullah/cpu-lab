@@ -13,7 +13,7 @@
 
     <!-- On the page, not on the buttons: a button in the toolbar's "more" menu gets no keys. -->
     <Page.KeyboardAccelerators>
-        <KeyboardAccelerator Key="F7" Invoked="OnShortcut" />
+        <KeyboardAccelerator Key="Enter" Modifiers="Control" Invoked="OnShortcut" />
         <KeyboardAccelerator Key="F10" Invoked="OnShortcut" />
         <KeyboardAccelerator Key="F11" Invoked="OnShortcut" />
         <KeyboardAccelerator Key="F11" Modifiers="Shift" Invoked="OnShortcut" />
@@ -45,8 +45,8 @@
                       SelectionChanged="OnModeChanged" />
             <CommandBar Grid.Column="1" DefaultLabelPosition="Right" HorizontalAlignment="Left"
                         OverflowButtonVisibility="Auto" Background="Transparent">
-                <AppBarButton x:Name="AssembleButton" Icon="Accept" Label="Assemble" Click="OnAssemble" KeyboardAcceleratorTextOverride="F7"
-                              ToolTipService.ToolTip="Assemble the source and load it (F7)" />
+                <AppBarButton x:Name="AssembleButton" Icon="Accept" Label="Assemble" Click="OnAssemble" KeyboardAcceleratorTextOverride="Ctrl+Enter"
+                              ToolTipService.ToolTip="Assemble the source and load it (Ctrl+Enter)" />
                 <AppBarSeparator />
                 <AppBarButton x:Name="StepButton" Icon="Next" Label="Step" Click="OnStep" KeyboardAcceleratorTextOverride="F10"
                               ToolTipService.ToolTip="Run one instruction (F10 or F11)" />

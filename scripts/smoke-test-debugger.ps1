@@ -206,6 +206,23 @@ $null = Find-Starting $window 'Breakpoint set at ' 5
 Send-Shortcut '{F9}'
 $null = Find-Starting $window 'Breakpoint cleared at ' 5
 Assert-Running 'after pressing F9 in a narrow window'
+# Ctrl+Enter has to assemble while the cursor is in the source box, without adding a line to it.
+$sourceBox = Find-Element $window 'Assembly source'
+$source = $sourceBox.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+$typed = "mov ax, 7`rmov bx, 8"
+$source.SetValue($typed)
+$sourceBox.SetFocus()
+Send-Shortcut '^{ENTER}'
+$deadline = (Get-Date).AddSeconds(5)
+do {
+    $listed = $window.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { $_.Current.Name -match 'mov ax, 7, next to run' } | Select-Object -First 1
+} until ($listed -or (Get-Date) -gt $deadline)
+if (-not $listed) { throw 'Ctrl+Enter in the source box did not assemble the program.' }
+if ($source.Current.Value -ne $typed) { throw "Ctrl+Enter changed the source to: $($source.Current.Value)" }
+Assert-Running 'after pressing Ctrl+Enter'
+Write-Host '    OK: Ctrl+Enter assembles from the source box.'
+
 $transform.Resize($before.Width, $before.Height)
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
 
