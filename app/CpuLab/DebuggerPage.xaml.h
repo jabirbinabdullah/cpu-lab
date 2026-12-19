@@ -27,6 +27,8 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
                             Microsoft::UI::Xaml::Input::DoubleTappedRoutedEventArgs const&);
     void OnOpen(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnSave(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void OnShortcut(Microsoft::UI::Xaml::Input::KeyboardAccelerator const& sender,
+                    Microsoft::UI::Xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
     void OnMemoryGo(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnMemoryProgram(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnMemoryAddressKeyDown(IInspectable const&,

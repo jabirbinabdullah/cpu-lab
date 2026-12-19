@@ -12,7 +12,12 @@ param(
     [string[]]$SymbolRoots = @()
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+Add-Type -Namespace CpuLabTest -Name User32 -MemberDefinition @'
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+'@
 
 $A = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
@@ -175,6 +180,34 @@ function Find-Starting($parent, [string]$start, [int]$seconds = 15) {
     }
     throw "No text starting with '$start' on the screen."
 }
+
+# A narrow window moves buttons into the toolbar's "more" menu. Their shortcuts must still work.
+function Send-Shortcut([string]$keys) {
+    [void][CpuLabTest.User32]::SetForegroundWindow($process.MainWindowHandle)
+    Start-Sleep -Milliseconds 500
+    $owner = [uint32]0
+    [void][CpuLabTest.User32]::GetWindowThreadProcessId([CpuLabTest.User32]::GetForegroundWindow(), [ref]$owner)
+    if ($owner -ne $process.Id) { throw 'CpuLab.exe is not in front, so no keys can be sent to it.' }
+    [System.Windows.Forms.SendKeys]::SendWait($keys)
+    Start-Sleep -Milliseconds 800
+}
+
+Write-Host '==> Shortcuts in a narrow window'
+Select-Mode $window 'x86-16'
+$transform = $window.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+$before = $window.Current.BoundingRectangle
+$transform.Resize(700, $before.Height)
+Start-Sleep -Seconds 1
+$byName = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Breakpoint')
+$button = $window.FindFirst($Scope::Descendants, $byName)
+if ($button -and -not $button.Current.IsOffscreen) { throw 'The window is not narrow enough to hide the Breakpoint button, so this check proves nothing.' }
+Send-Shortcut '{F9}'
+$null = Find-Starting $window 'Breakpoint set at ' 5
+Send-Shortcut '{F9}'
+$null = Find-Starting $window 'Breakpoint cleared at ' 5
+Assert-Running 'after pressing F9 in a narrow window'
+$transform.Resize($before.Width, $before.Height)
+Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
 
 Write-Host '==> About page'
 $about = Find-Element $window 'About'
