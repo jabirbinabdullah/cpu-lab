@@ -106,7 +106,7 @@ Close and reopen CPU Lab, pick **x86-16**, and type these in the console in orde
 
 ### M5b. Change code that has already run (x86-16)
 
-**Known fault on 19 December 2026:** the old instruction runs again.
+Builds made before the fix of 19 December 2026 fail this test: the old instruction runs again.
 
 1. Close and reopen CPU Lab, pick **x86-16**.
 2. `A 100`, `MOV AX,1234`, empty line, `T`. **Expect:** AX = `1234`.
