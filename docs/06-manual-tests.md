@@ -17,6 +17,8 @@ number (A1 to A13) where it has one.
 
 ## 1. Debugger page
 
+Step-by-step version for testers: [testing/debugger-checklist.md](testing/debugger-checklist.md).
+
 | ID | Checks | Steps | Expected result | Result |
 |---|---|---|---|---|
 | M1 | A1, F-REG1 | 1. Open **Debugger**. 2. In **CPU to simulate**, pick x86 16-bit. 3. In the DEBUG console type `A 100`, Enter, `MOV AX,1234`, Enter, then an empty line. 4. Type `D 100 L3`. 5. Type `T`. | Step 4 shows `B8 34 12`. After step 5 the Registers panel shows AX = 1234 and IP = 0103. | |
