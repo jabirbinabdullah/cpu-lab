@@ -57,15 +57,19 @@ if (-not $msix) { Stop-With "No CPU Lab .msix file in $here." }
 
 # The runtime version the package needs, as written in its own manifest.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
-try {
-    $entry = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' }
-    $reader = New-Object System.IO.StreamReader($entry.Open())
-    $manifest = [xml]$reader.ReadToEnd()
-    $reader.Close()
-} finally {
-    $zip.Dispose()
+function Get-Manifest([string] $path) {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        $entry = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' }
+        $reader = New-Object System.IO.StreamReader($entry.Open())
+        $xml = [xml]$reader.ReadToEnd()
+        $reader.Close()
+        return $xml
+    } finally {
+        $zip.Dispose()
+    }
 }
+$manifest = Get-Manifest $msix.FullName
 $dep = $manifest.Package.Dependencies.PackageDependency | Where-Object { $_.Name -eq $runtimeName } | Select-Object -First 1
 if ($dep) { $minRuntime = [version]$dep.MinVersion }
 
@@ -101,10 +105,25 @@ if ($deps) {
 Say "Installing $($msix.Name) for all users"
 if ($deps) {
     Add-AppxProvisionedPackage -Online -PackagePath $msix.FullName -DependencyPackagePath $deps -SkipLicense | Out-Null
-    Add-AppxPackage -Path $msix.FullName -DependencyPath $deps -ForceUpdateFromAnyVersion
 } else {
     Add-AppxProvisionedPackage -Online -PackagePath $msix.FullName -SkipLicense | Out-Null
-    Add-AppxPackage -Path $msix.FullName -ForceUpdateFromAnyVersion
+}
+
+# Windows may have registered it for this account already. If not, pass only the Microsoft packages
+# this account lacks: passing one that a running program is using fails with 0x80073D02.
+$app = $manifest.Package.Identity
+$registered = Get-AppxPackage -Name $app.Name | Where-Object { [version]$_.Version -eq [version]$app.Version }
+if (-not $registered) {
+    $missing = @($deps | Where-Object {
+        $id = (Get-Manifest $_).Package.Identity
+        -not (Get-AppxPackage -Name $id.Name | Where-Object {
+            $_.Architecture -eq $id.ProcessorArchitecture -and [version]$_.Version -ge [version]$id.Version })
+    })
+    if ($missing) {
+        Add-AppxPackage -Path $msix.FullName -DependencyPath $missing -ForceUpdateFromAnyVersion
+    } else {
+        Add-AppxPackage -Path $msix.FullName -ForceUpdateFromAnyVersion
+    }
 }
 if (-not (Test-Runtime)) { Stop-With "CPU Lab was installed, but Microsoft's Windows App SDK runtime $($minRuntime.ToString(3)) is still missing." }
 Write-Host 'CPU Lab is installed. Students find it in the Start menu.' -ForegroundColor Green
