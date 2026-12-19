@@ -18,11 +18,12 @@ You can test a few at a time: each test starts fresh.
 | Part of the page | What it is |
 | --- | --- |
 | **CPU to simulate** (top left) | x86-16, x86-32, x86-64, ARM32, Thumb, ARM64 |
-| Toolbar | **Example** (loads a sample program), **Assemble** Ctrl+Enter, **Step** F10, **Back** Shift+F11, **Run** F5, **Reset** Ctrl+Shift+F5, **Breakpoint** F9, **Open** Ctrl+O, **Save** Ctrl+S |
+| Toolbar | **Assemble** Ctrl+Enter, **Step** F10, **Back** Shift+F11, **Run** F5, **Reset** Ctrl+Shift+F5, **Breakpoint** F9, **Open** Ctrl+O, **Save** Ctrl+S |
 | **Source** (left) | Where you type a program. Numbers are decimal unless written `0x..` |
 | **Code** (middle) | The assembled instructions. An arrow marks the next one, a dot marks a breakpoint |
 | **Registers** and **Flags** (right) | Changed values are highlighted |
 | Tabs (bottom) | **Memory**, **Stack**, **Instruction encoding**, **DEBUG console**, **Program output** |
+| **Example** (above **Source**) | Loads a sample program |
 | Status line (very bottom) | What just happened |
 
 **Start fresh** before each test: pick the CPU named in the test (choose **Switch** if asked),
