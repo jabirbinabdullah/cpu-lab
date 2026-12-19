@@ -323,7 +323,7 @@ std::string DebugConsole::assembleLine(std::string_view text) {
     if (auto s = machine_.writeMemory(linear(*assembling_), *code); !s) {
         return error(s.error());
     }
-    assembledEnd_ = std::max(assembledEnd_, linear(*assembling_) + code->size());
+    noteWrite(linear(*assembling_), code->size());
     assembling_->offset += code->size();
     return {};
 }
@@ -587,6 +587,10 @@ std::string DebugConsole::cmdDump(std::string_view args) {
     return out.str();
 }
 
+void DebugConsole::noteWrite(Address at, std::size_t size) {
+    writtenEnd_ = std::max(writtenEnd_, at + size);
+}
+
 std::string DebugConsole::cmdEnter(std::string_view args) {
     const auto toks = tokens(args);
     if (toks.size() < 2) {
@@ -600,6 +604,7 @@ std::string DebugConsole::cmdEnter(std::string_view args) {
     if (auto s = machine_.writeMemory(linear(*loc), *bytes); !s) {
         return error(s.error());
     }
+    noteWrite(linear(*loc), bytes->size());
     return {};
 }
 
@@ -638,6 +643,7 @@ std::string DebugConsole::cmdFill(std::string_view args) {
     if (auto s = machine_.writeMemory(linear(*loc), fill); !s) {
         return error(s.error());
     }
+    noteWrite(linear(*loc), fill.size());
     return {};
 }
 
@@ -665,6 +671,7 @@ std::string DebugConsole::cmdMove(std::string_view args) {
     if (auto s = machine_.writeMemory(linear(*to), *data); !s) {
         return error(s.error());
     }
+    noteWrite(linear(*to), data->size());
     return {};
 }
 
