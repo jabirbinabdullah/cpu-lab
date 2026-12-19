@@ -12,6 +12,12 @@ namespace cpulab::viewmodel {
 namespace {
 
 constexpr std::size_t kBytesPerRow = 16;
+constexpr std::size_t kOutputLimit = MachineOptions{}.consoleLimit;
+
+std::string outputFullMessage() {
+    return "Stopped: the program printed more than " + std::to_string(kOutputLimit / 1024) +
+           " KB of text, the sandbox's limit.";
+}
 
 /// In 16-bit mode the disassembler and assembler work with offsets inside the code segment,
 /// so jump targets read "0105" like in DEBUG.COM; everywhere else they use flat addresses.
@@ -272,7 +278,11 @@ void DebuggerViewModel::beforeAction() {
 }
 
 void DebuggerViewModel::afterAction(bool fromStepRecord) {
-    output_ += machine_->takeConsoleOutput();
+    // The machine limits what one run prints; output_ keeps every run, so limit it too (S3).
+    const std::string printed = machine_->takeConsoleOutput();
+    const std::size_t room = kOutputLimit - std::min(output_.size(), kOutputLimit);
+    output_.append(printed, 0, room);
+    outputDropped_ = printed.size() > room;
     if (!fromStepRecord) {
         return;
     }
@@ -307,6 +317,9 @@ ActionResult DebuggerViewModel::step() {
     }
     instructions_ += record->instructions;
     afterAction(true);
+    if (outputDropped_) {
+        return finish({true, outputFullMessage()});
+    }
     if (machine_->exited()) {
         return finish(
             {true, "The program ended with code " + std::to_string(machine_->exitCode()) + "."});
@@ -323,6 +336,9 @@ ActionResult DebuggerViewModel::run() {
     instructions_ += result.executed;
     afterAction(result.executed > 0);
     const bool ok = result.reason != StopReason::Fault;
+    if (ok && outputDropped_) {
+        return finish({true, outputFullMessage()});
+    }
     return finish({ok, result.message.empty() ? "Finished." : result.message});
 }
 

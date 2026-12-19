@@ -161,6 +161,26 @@ TEST(DebuggerViewModel, BadSourceKeepsTheOldProgram) {
     EXPECT_TRUE(vm->finished());
 }
 
+// S3: output is kept across runs, so the limit has to count across runs as well.
+TEST(DebuggerViewModel, ProgramOutputStopsGrowingAtTheLimit) {
+    auto vm = make(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    // Each Run prints 10 x 64 KB of text and then stops at INT 3.
+    ASSERT_TRUE(
+        vm->loadSource("mov dx, 0x200\nmov ah, 9\ny: mov cx, 10\nx: int 0x21\nloop x\nint3\njmp y")
+            .ok);
+    constexpr std::size_t limit = 1024 * 1024;
+    const auto first = vm->run();
+    EXPECT_EQ(first.message.find("printed more than"), std::string::npos) << first.message;
+    EXPECT_EQ(vm->programOutput().size(), 10U * 0x10000U);
+    const auto second = vm->run();
+    EXPECT_NE(second.message.find("printed more than 1024 KB"), std::string::npos)
+        << second.message;
+    EXPECT_EQ(vm->programOutput().size(), limit);
+    ASSERT_TRUE(vm->reset().ok);
+    EXPECT_EQ(vm->run().message.find("printed more than"), std::string::npos);
+}
+
 TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
     auto vm = make(Mode::X86_16);
     ASSERT_TRUE(

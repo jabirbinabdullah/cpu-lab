@@ -218,7 +218,7 @@ Ctrl+O (open `test.asm`).
    ```
 
 2. Press F5. If the status line says it stopped after 1000000 instructions, press F5 again,
-   until it says the program printed more than 1024 KB of text (about five presses).
+   until it says the program printed more than 1024 KB of text (about three presses).
 3. **Expect:** **Program output** is full of `A`, and the app keeps working.
 
 - [ ] Pass  - [ ] Fail

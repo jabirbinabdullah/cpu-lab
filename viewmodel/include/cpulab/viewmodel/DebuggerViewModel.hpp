@@ -154,6 +154,7 @@ class DebuggerViewModel {
     std::optional<RegisterSet> previous_;
     std::set<Address> changedMemory_;
     std::string output_;
+    bool outputDropped_ = false; ///< the last action printed more than output_ can hold
     std::string status_;
     std::uint64_t instructions_ = 0;
 };
