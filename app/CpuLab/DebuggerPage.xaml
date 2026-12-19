@@ -60,8 +60,6 @@
                 <AppBarButton x:Name="BreakpointButton" Icon="Flag" Label="Breakpoint" Click="OnToggleBreakpoint" KeyboardAcceleratorTextOverride="F9"
                               ToolTipService.ToolTip="Set or clear a breakpoint on the selected line (F9)" />
                 <AppBarSeparator />
-                <AppBarButton x:Name="ExampleButton" Icon="Library" Label="Example" Click="OnExample"
-                              ToolTipService.ToolTip="Load the example program for this CPU" />
                 <AppBarButton x:Name="OpenButton" Icon="OpenFile" Label="Open" Click="OnOpen" KeyboardAcceleratorTextOverride="Ctrl+O"
                               ToolTipService.ToolTip="Open a source file (.asm) or a .COM program (Ctrl+O)" />
                 <AppBarButton x:Name="SaveButton" Icon="Save" Label="Save" Click="OnSave" KeyboardAcceleratorTextOverride="Ctrl+S"
@@ -85,7 +83,18 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <TextBlock x:Name="SourceTitle" Text="Source" Style="{StaticResource PanelTitle}" />
+                    <!-- Here, not on the toolbar, where a narrow window would hide it. -->
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SourceTitle" Text="Source" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   Style="{StaticResource PanelTitle}" />
+                        <Button x:Name="ExampleButton" Grid.Column="1" Content="Example" Click="OnExample"
+                                ToolTipService.ToolTip="Load the example program for this CPU" />
+                    </Grid>
                     <TextBox x:Name="SourceBox" Grid.Row="1"
                              AcceptsReturn="True" TextWrapping="NoWrap" IsSpellCheckEnabled="False"
                              FontFamily="{StaticResource MonoFont}"
