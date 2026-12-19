@@ -227,6 +227,20 @@ void DebuggerPage::OnShortcut(Input::KeyboardAccelerator const& sender,
     }
 }
 
+// The source box and the lists use Enter themselves, so Ctrl+Enter is taken before they see it.
+void DebuggerPage::OnPreviewKey(IInspectable const&, Input::KeyRoutedEventArgs const& args) {
+    using winrt::Windows::UI::Core::CoreVirtualKeyStates;
+    const auto control =
+        winrt::Microsoft::UI::Input::InputKeyboardSource::GetKeyStateForCurrentThread(
+            Windows::System::VirtualKey::Control);
+    if (args.Key() == Windows::System::VirtualKey::Enter &&
+        (control & CoreVirtualKeyStates::Down) == CoreVirtualKeyStates::Down &&
+        AssembleButton().IsEnabled()) {
+        args.Handled(true);
+        OnAssemble(nullptr, nullptr);
+    }
+}
+
 void DebuggerPage::OnCodeDoubleTapped(IInspectable const&,
                                       Input::DoubleTappedRoutedEventArgs const&) {
     toggleSelectedBreakpoint();
