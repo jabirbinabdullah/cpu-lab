@@ -243,6 +243,82 @@ TEST(Machine, UndoRestoresCodeThatTheProgramChanged) {
     EXPECT_EQ(m->registers().value("AX"), 1U);
 }
 
+// M6: stepping a store to a variable that sits close to the code must run it.
+void expectStepStores(Mode mode, std::string_view store, Address at) {
+    auto m = loaded(mode, store);
+    if (mode == Mode::Arm64) {
+        ASSERT_TRUE(m->setRegister("X0", 7));
+        ASSERT_TRUE(m->setRegister("X1", at));
+    } else if (mode == Mode::Arm32 || mode == Mode::Thumb) {
+        ASSERT_TRUE(m->setRegister("R0", 7));
+        ASSERT_TRUE(m->setRegister("R1", at));
+    }
+    const Address start = m->pc();
+    const auto step = m->step();
+    ASSERT_TRUE(step.ok()) << step.error();
+    EXPECT_NE(m->pc(), start);
+    EXPECT_EQ(step->instructions, 1U);
+    EXPECT_EQ(step->memory.size(), 1U); // recorded once, even if the engine started it twice
+    const auto written = m->readMemory(at, 1);
+    ASSERT_TRUE(written.ok());
+    EXPECT_EQ((*written)[0], 7U);
+}
+
+TEST(Machine, StepStoresCloseToTheCodeX8616) {
+    expectStepStores(Mode::X86_16, "mov byte ptr [0x200], 7",
+                     MemoryLayout::linear(MemoryLayout::kDosSegment, 0x200));
+}
+
+TEST(Machine, StepStoresCloseToTheCodeX8632) {
+    expectStepStores(Mode::X86_32, "mov byte ptr [0x100200], 7", MemoryLayout::kFlatCode + 0x200);
+}
+
+TEST(Machine, StepStoresCloseToTheCodeArm64) {
+    expectStepStores(Mode::Arm64, "strb w0, [x1]", MemoryLayout::kFlatCode + 0x200);
+}
+
+TEST(Machine, StepStoresCloseToTheCodeX8664) {
+    expectStepStores(Mode::X86_64, "mov byte ptr [0x100200], 7", MemoryLayout::kFlatCode + 0x200);
+}
+
+TEST(Machine, StepStoresCloseToTheCodeArm32) {
+    expectStepStores(Mode::Arm32, "strb r0, [r1]", MemoryLayout::kFlatCode + 0x200);
+}
+
+TEST(Machine, StepStoresCloseToTheCodeThumb) {
+    expectStepStores(Mode::Thumb, "strb r0, [r1]", MemoryLayout::kFlatCode + 0x200);
+}
+
+TEST(Machine, StepStoreCloseToTheCodeCanBeUndone) {
+    auto m = loaded(Mode::X86_16, "mov byte ptr [0x200], 7");
+    ASSERT_TRUE(m->step().ok());
+    ASSERT_TRUE(m->undo());
+    EXPECT_EQ(m->registers().value("IP"), 0x100U);
+    const auto back = m->readMemory(MemoryLayout::linear(MemoryLayout::kDosSegment, 0x200), 1);
+    ASSERT_TRUE(back.ok());
+    EXPECT_EQ((*back)[0], 0U);
+}
+
+TEST(Machine, RunCountsAStoreCloseToTheCodeOnce) {
+    auto m = loaded(Mode::X86_16, "mov ax, 7; mov word ptr [0x200], ax; nop; int 0x20");
+    const auto result = m->run();
+    EXPECT_EQ(result.reason, StopReason::Exited) << result.message;
+    EXPECT_EQ(result.executed, 4U);
+}
+
+TEST(Machine, RepeatedStoreCloseToTheCodeRunsLikeOneFarAway) {
+    auto near = loaded(Mode::X86_16, "mov cx, 3; mov di, 0x200; mov al, 7; rep stosb; int 0x20");
+    auto far = loaded(Mode::X86_16, "mov cx, 3; mov di, 0xa00; mov al, 7; rep stosb; int 0x20");
+    const auto a = near->run();
+    const auto b = far->run();
+    EXPECT_EQ(a.reason, StopReason::Exited) << a.message;
+    EXPECT_EQ(a.executed, b.executed);
+    const auto written =
+        near->readMemory(MemoryLayout::linear(MemoryLayout::kDosSegment, 0x200), 4);
+    ASSERT_TRUE(written.ok());
+    EXPECT_EQ(*written, (Bytes{7, 7, 7, 0}));
+}
+
 TEST(MachineProbe, ModernX86Extensions) {
     struct Probe {
         const char* name;

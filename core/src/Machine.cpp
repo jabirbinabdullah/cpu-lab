@@ -143,6 +143,19 @@ struct Machine::Impl {
     std::size_t historyBytes = 0;
     bool outputLimitHit = false;
     std::uint64_t executed = 0;
+    std::uint64_t instructionLimit = 0;
+
+    // The last instruction started and its latest write, to recognise a restart (see onCode).
+    struct LastInstruction {
+        std::uint64_t address = 0;
+        std::uint64_t count = 0; ///< CX, ECX or RCX when it started
+        std::uint64_t stack = 0; ///< SP, ESP or RSP when it started
+        bool wrote = false;
+        bool recorded = false; ///< the write is in the current record
+        std::uint64_t writeAddress = 0;
+        std::size_t writeSize = 0;
+        std::uint64_t before = 0;
+    } last;
     Address startPc = 0;
     bool stoppedAtBreakpoint = false;
 
@@ -392,6 +405,15 @@ struct Machine::Impl {
     static bool onMemWrite(uc_engine* uc, uc_mem_type /*type*/, std::uint64_t address, int size,
                            std::int64_t value, void* user) {
         auto* self = static_cast<Impl*>(user);
+        if (self->current != nullptr && size > 0) {
+            auto& last = self->last;
+            last.wrote = true;
+            last.recorded = false;
+            last.writeAddress = address;
+            last.writeSize = std::min<std::size_t>(static_cast<std::size_t>(size), 8);
+            last.before = 0;
+            uc_mem_read(uc, address, &last.before, last.writeSize);
+        }
         if (self->current == nullptr || size <= 0 || !self->current->undoable) {
             return true;
         }
@@ -411,17 +433,65 @@ struct Machine::Impl {
         uc_mem_read(uc, address, change.before.data(), change.before.size());
         change.after = toLittleEndian(static_cast<std::uint64_t>(value), change.before.size());
         self->current->memory.push_back(std::move(change));
+        self->last.recorded = true;
         return true;
+    }
+
+    [[nodiscard]] std::pair<std::uint64_t, std::uint64_t> countAndStack() const {
+        switch (mode) {
+        case Mode::X86_16:
+            return {readReg(UC_X86_REG_CX), readReg(UC_X86_REG_SP)};
+        case Mode::X86_32:
+            return {readReg(UC_X86_REG_ECX), readReg(UC_X86_REG_ESP)};
+        case Mode::X86_64:
+            return {readReg(UC_X86_REG_RCX), readReg(UC_X86_REG_RSP)};
+        case Mode::Arm32:
+        case Mode::Thumb:
+        case Mode::Arm64:
+            break;
+        }
+        return {0, 0};
+    }
+
+    /// An x86 instruction that writes close to the code is abandoned by Unicorn and started
+    /// again. That second start is the same instruction: nothing was written and no register
+    /// moved on (a REP instruction changes CX, a CALL to itself changes SP).
+    [[nodiscard]] bool isRestart(std::uint64_t address) const {
+        if (isArm(mode) || !last.wrote || address != last.address ||
+            countAndStack() != std::pair{last.count, last.stack}) {
+            return false;
+        }
+        std::uint64_t now = 0;
+        uc_mem_read(uc, last.writeAddress, &now, last.writeSize);
+        return now == last.before;
     }
 
     static void onCode(uc_engine* uc, std::uint64_t address, std::uint32_t /*size*/, void* user) {
         auto* self = static_cast<Impl*>(user);
+        if (self->isRestart(address)) {
+            if (self->last.recorded) { // it will be recorded again
+                self->currentBytes -= changeCost(self->current->memory.back().before.size());
+                self->current->memory.pop_back();
+            }
+            self->last.wrote = false;
+            return;
+        }
+        // Counted here, not by Unicorn, which would count a restarted instruction twice.
+        if (self->instructionLimit != 0 && self->executed == self->instructionLimit) {
+            uc_emu_stop(uc);
+            return;
+        }
         if (self->executed > 0 && self->breakpoints.count(address) != 0) {
             self->stoppedAtBreakpoint = true;
             uc_emu_stop(uc);
             return;
         }
         ++self->executed;
+        const auto [count, stack] = self->countAndStack();
+        self->last = {};
+        self->last.address = address;
+        self->last.count = count;
+        self->last.stack = stack;
     }
 
     [[nodiscard]] Address beginAddress() const {
@@ -440,8 +510,10 @@ struct Machine::Impl {
         currentBytes = 0;
         outputLimitHit = false;
         executed = 0;
+        instructionLimit = count;
+        last = {};
         stoppedAtBreakpoint = false;
-        const uc_err err = uc_emu_start(uc, beginAddress(), kNoUntil, 0, count);
+        const uc_err err = uc_emu_start(uc, beginAddress(), kNoUntil, 0, 0);
         current = nullptr;
         record.instructions = executed;
         const auto after = snapshot();
