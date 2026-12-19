@@ -575,7 +575,7 @@ Expected<std::string> DebuggerViewModel::sourceFromMemory() const {
     const Address start = programStart(mode_);
     Address end = start + program_.size();
     if (console_) {
-        end = std::max(end, console_->assembledEnd());
+        end = std::max(end, console_->writtenEnd());
     }
     if (!machine_ || end <= start) {
         return Error{"There is no program to copy. Type one with A first; it has to start at " +
@@ -593,6 +593,14 @@ Expected<std::string> DebuggerViewModel::sourceFromMemory() const {
     std::string source;
     for (std::size_t at = 0; at < bytes->size();) {
         const auto rest = std::span<const std::uint8_t>(*bytes).subspan(at);
+        // A long stretch of zeros (the gap before data) is one line, not many instructions.
+        const auto nonZero = std::find_if(rest.begin(), rest.end(), [](auto b) { return b != 0; });
+        if (const auto zeros = static_cast<std::size_t>(nonZero - rest.begin()); zeros >= 8) {
+            const std::size_t skip = isArm(mode_) ? zeros - zeros % 4 : zeros;
+            source += ".fill " + std::to_string(skip) + ", 1, 0\n";
+            at += skip;
+            continue;
+        }
         const auto ins = disassembler_.decodeOne(rest, first + at);
         const std::size_t length = ins ? ins->bytes.size() : 1;
         // Keep the instruction only if assembling its text gives the same bytes back.

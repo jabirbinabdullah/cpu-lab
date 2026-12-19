@@ -272,6 +272,23 @@ TEST(DebuggerViewModel, ProgramTypedWithACanBeCopiedToSource) {
     }
 }
 
+TEST(DebuggerViewModel, DataEnteredWithEIsCopiedToSourceToo) {
+    auto vm = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    for (const char* line :
+         {"A 100", "MOV DX,200", "MOV AH,9", "INT 21", "INT 20", "", "E 200 \"Halo!$\""}) {
+        vm->console(line);
+    }
+    const auto copied = vm->sourceFromMemory();
+    ASSERT_TRUE(copied.ok()) << copied.error();
+    // The empty space between the code and the text takes one line, not a hundred.
+    EXPECT_LT(std::count(copied->begin(), copied->end(), '\n'), 20) << *copied;
+    auto again = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(again->loadSource(*copied).ok) << *copied;
+    EXPECT_TRUE(again->run().ok);
+    EXPECT_EQ(again->programOutput(), "Halo!") << *copied;
+}
+
 TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
     auto vm = make(Mode::X86_16);
     ASSERT_TRUE(

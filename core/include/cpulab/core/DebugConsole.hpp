@@ -17,8 +17,8 @@ class DebugConsole {
 
     /// Runs one line typed by the user and returns the text to show.
     std::string execute(std::string_view line);
-    /// The address after the highest instruction written with A, or 0 when there is none.
-    [[nodiscard]] Address assembledEnd() const noexcept { return assembledEnd_; }
+    /// The address after the highest byte written with A, E, F or M, or 0 when there is none.
+    [[nodiscard]] Address writtenEnd() const noexcept { return writtenEnd_; }
     /// "-" normally; "075A:0103 " while assembling line by line after "A".
     [[nodiscard]] std::string prompt() const;
     [[nodiscard]] bool quitRequested() const noexcept { return quit_; }
@@ -57,7 +57,8 @@ class DebugConsole {
     bool x86_16_;
     bool quit_ = false;
     std::optional<Location> assembling_;
-    Address assembledEnd_ = 0;
+    void noteWrite(Address at, std::size_t size);
+    Address writtenEnd_ = 0;
     /// Set after "R AX": like DEBUG.COM, the next line is the new value (empty keeps it).
     std::optional<std::string> changingRegister_;
     std::optional<Location> nextUnassemble_;
