@@ -276,6 +276,10 @@ struct Machine::Impl {
         return text;
     }
 
+    // Unicorn keeps a translated copy of code it has run, and does not notice when we (not the
+    // program) write to memory. Drop the copies, or the old instructions run again.
+    void forgetTranslatedCode() { uc_ctl_flush_tb(uc); }
+
     // DOS services (INT 20h and INT 21h), enough for classic teaching programs.
     void dosInterrupt(std::uint32_t number) {
         if (number == 0x20) {
@@ -618,6 +622,7 @@ Status Machine::writeMemory(Address address, std::span<const std::uint8_t> bytes
         uc_mem_write(impl_->uc, address, bytes.data(), bytes.size()) != UC_ERR_OK) {
         return Error{"Memory at " + toHex(address, 8) + " is outside the sandbox."};
     }
+    impl_->forgetTranslatedCode();
     return {};
 }
 
@@ -686,6 +691,7 @@ bool Machine::undo() {
     for (auto it = rec.memory.rbegin(); it != rec.memory.rend(); ++it) {
         uc_mem_write(impl_->uc, it->address, it->before.data(), it->before.size());
     }
+    impl_->forgetTranslatedCode();
     const auto& table = regTable(impl_->mode);
     for (const auto& change : rec.registers) {
         const auto def = std::find_if(table.begin(), table.end(),
