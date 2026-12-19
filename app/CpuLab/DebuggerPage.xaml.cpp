@@ -202,7 +202,7 @@ void DebuggerPage::OnShortcut(Input::KeyboardAccelerator const& sender,
         shift ? press(ResetButton(), &DebuggerPage::OnReset)
               : press(RunButton(), &DebuggerPage::OnRun);
         break;
-    case VirtualKey::F7:
+    case VirtualKey::Enter:
         press(AssembleButton(), &DebuggerPage::OnAssemble);
         break;
     case VirtualKey::F9:
