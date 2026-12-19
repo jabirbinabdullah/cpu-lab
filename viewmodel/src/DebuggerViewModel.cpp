@@ -571,6 +571,17 @@ std::string DebuggerViewModel::consolePrompt() const {
     return console_ ? console_->prompt() : "-";
 }
 
+std::string DebuggerViewModel::consoleHint() const {
+    const std::string prompt = consolePrompt();
+    if (prompt == "-") {
+        return "Type a DEBUG command such as R, A, D or T, then press Enter. Type ? for help.";
+    }
+    if (prompt == ":") {
+        return "Type the new value and press Enter, or press Enter to keep the old one.";
+    }
+    return "Type one instruction and press Enter. Press Enter on an empty line to finish.";
+}
+
 std::string DebuggerViewModel::console(std::string_view line) {
     if (!console_) {
         return "^ Error: No program is loaded.\n";

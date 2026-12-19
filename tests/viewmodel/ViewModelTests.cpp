@@ -224,6 +224,21 @@ TEST(DebuggerViewModel, ProgramTypedInTheConsoleRunsWithoutSource) {
     EXPECT_EQ(vm->instructionsRun(), 1U);
 }
 
+// G: the console says what it expects, since leaving A is not obvious.
+TEST(DebuggerViewModel, ConsoleHintFollowsWhatTheConsoleWaitsFor) {
+    auto vm = makeEmpty(Mode::X86_16);
+    ASSERT_TRUE(vm);
+    EXPECT_EQ(vm->consolePrompt(), "-");
+    EXPECT_NE(vm->consoleHint().find("?"), std::string::npos) << vm->consoleHint();
+    vm->console("A 100");
+    EXPECT_NE(vm->consoleHint().find("empty line to finish"), std::string::npos)
+        << vm->consoleHint();
+    vm->console("");
+    vm->console("R AX");
+    EXPECT_EQ(vm->consolePrompt(), ":");
+    EXPECT_NE(vm->consoleHint().find("keep"), std::string::npos) << vm->consoleHint();
+}
+
 TEST(DebuggerViewModel, CommentsAreIgnoredButTextKeepsThem) {
     auto vm = make(Mode::X86_16);
     ASSERT_TRUE(
