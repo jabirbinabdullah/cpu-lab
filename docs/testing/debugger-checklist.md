@@ -91,7 +91,7 @@ Close and reopen CPU Lab, pick **x86-16**, and type these in the console in orde
 | # | Type | Expect | OK |
 | --- | --- | --- | --- |
 | 1 | `R` | Two lines of registers and one instruction | [ ] |
-| 2 | `R AX` | `AX` and its value, then a `:` prompt | [ ] |
+| 2 | `R AX` | `AX` and its value. The `:` prompt shows in front of the next line you enter | [ ] |
 | 3 | `FFFF` | Back to the `-` prompt; AX = `FFFF` in **Registers** | [ ] |
 | 4 | `D 100` | Rows of bytes with text on the right | [ ] |
 | 5 | `E 200 "Hi" 0` | No error | [ ] |
