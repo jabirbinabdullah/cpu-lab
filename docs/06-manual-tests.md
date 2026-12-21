@@ -11,6 +11,8 @@ How to use this sheet:
   the Start menu. Sections 1 to 5 can also be run from a Visual Studio build (part 2).
 - Do each test in order. Write **Pass**, **Fail** or **Not built** in the Result column.
 - For a Fail, write down what you saw. A screenshot helps.
+- To test as a class in one session, use [id/uji-kelas.md](id/uji-kelas.md) (in Bahasa Indonesia): it splits
+  the tests between groups, and has a result sheet, a bug report form and a class summary.
 
 Each test names its requirement ID from `docs/01-requirements.md`, and its acceptance check
 number (A1 to A13) where it has one.
