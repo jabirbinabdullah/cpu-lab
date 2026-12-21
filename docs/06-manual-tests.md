@@ -78,7 +78,7 @@ hits). The page takes at most 64 reads, so either way works; the automated tests
 | M32 | Q6 | **Find shortcut.** Open a file in the File Inspector and press Ctrl+F. | The Search tab opens and the search box has focus. | |
 | M33 | Q6 | **Title bar in high contrast.** Turn on a Windows contrast theme while CPU Lab is open, then turn it off again. | The minimise, maximise and close buttons stay visible in both. | |
 | M34 | Q4, S3 | **Runaway program.** In the Debugger, assemble a loop that prints with INT 21h AH=02 forever. Press F5, again each time it stops at the instruction limit. | It stops with "the program printed more than 1024 KB of text". The app keeps working. | |
-| M35 | Q9 | **Licence files and About page.** Look in the release folder. Then open **About** at the bottom of the menu, click both contact links, and open both "Read" sections. | LICENSE, THIRD-PARTY-NOTICES.md and the source zip are in the release folder. About shows the version, credits and licence; the links open CPU Lab's GitHub pages in the browser; the two sections show the full GPL and the notices. | |
+| M35 | Q9 | **Licence files and About page.** Look in the release folder. Then open **About** at the bottom of the menu, click both contact links, and open both "Read" sections. | LICENSE, THIRD-PARTY-NOTICES.md and the source zip are in the release folder. About shows the version, the author credit (Adkhan Sholeh, Dosen Teknologi Informasi Universitas Jenderal Achmad Yani Yogyakarta), credits and licence; the links open CPU Lab's GitHub pages in the browser; the two sections show the full GPL and the notices. | |
 
 ## 6. Requirements not built yet
 
