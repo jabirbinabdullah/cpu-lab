@@ -121,4 +121,10 @@ real PC. Follow `docs/08-release.md`, part 4.
 
 | Date | Tester | PC and Windows version | Passed | Failed | Not built | Notes |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 2026-12-19 | Driven by UI Automation, not by a person | IBNU-ZAIDAN, Windows build 26300 | M1 to M11, M5b, M34 (build `8fab7fb`) | None on `8fab7fb`; on `2bdc49c`: M6, M34, M11 at the default window size (all fixed later) | | Debugger only. Details in the files `cpu-lab-test-results-2bdc49c.md` and `cpu-lab-test-results-8fab7fb.md` outside the repository. M30 (step speed) is judged by eye. F7 was replaced by Ctrl+Enter after the Caret Browsing prompt. |
+| Recorded 2026-12-21 (tests done before this date, exact day and build not given) | The lecturer, by verbal report | Not given | Not counted per ID | None reported | | **Verbal report, not a per-test record.** The lecturer says they checked File Inspector, Inside the CPU, CPU Info, About, Settings, and window behaviour (maximise, minimise, restore, drag, resize), and all worked well. Their notes were lost in a power outage, so no ID-by-ID results exist. Sections 2 to 5 are therefore counted as done by report only. |
+
+**Not yet tested (as of 2026-12-21):**
+
+- The Debugger on build `86412b9` (after Ctrl+Enter, the empty start page, console prompt, Copy to Source and the hint fixes).
+- Section 7 (installer, M36 to M42) and M28 and M29: not mentioned in the lecturer's report.
