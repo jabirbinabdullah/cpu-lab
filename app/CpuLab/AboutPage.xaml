@@ -22,6 +22,11 @@
                                Text="A modern successor to MS-DOS DEBUG for teaching how x86 and ARM processors work: write a program, step through it, and watch the registers, flags, memory and the inside of the CPU change." />
                     <TextBlock Style="{StaticResource WrapText}"
                                Text="Made for the Sistem Mikroprosesor (microprocessor systems) course." />
+                    <StackPanel Spacing="2">
+                        <TextBlock Style="{StaticResource StrongText}" Text="Adkhan Sholeh" IsTextSelectionEnabled="True" />
+                        <TextBlock Style="{StaticResource WrapText}" IsTextSelectionEnabled="True"
+                                   Text="Dosen Teknologi Informasi Universitas Jenderal Achmad Yani Yogyakarta" />
+                    </StackPanel>
                     <TextBlock Style="{StaticResource DimText}" Text="Copyright © 2026 the CPU Lab contributors" />
                 </StackPanel>
             </Border>
