@@ -96,8 +96,13 @@ function Assert-Running([string]$when) {
     if ($process.HasExited) { Show-Crash $when }
 }
 
-function Find-Element($parent, [string]$name, [int]$seconds = 15) {
+function Find-Element($parent, [string]$name, [int]$seconds = 15, $type = $null) {
     $condition = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, $name)
+    if ($type) {
+        # Only an element of this control type, for example the TabItem and not a heading of the same name.
+        $condition = New-Object System.Windows.Automation.AndCondition($condition,
+            (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, $type)))
+    }
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
         if ($process.HasExited) { Show-Crash "while looking for '$name'" }
@@ -242,13 +247,12 @@ if (-not $again) { throw 'Ctrl+Enter in the instruction list did not assemble th
 Write-Host '    OK: Ctrl+Enter assembles from the instruction list.'
 
 $transform.Resize($before.Width, $before.Height)
+Start-Sleep -Seconds 1
 
 # Type a program with A in the DEBUG console, then copy it into Source.
-$tab = Find-Element $window 'DEBUG console'
-$isTab = New-Object System.Windows.Automation.AndCondition(
-    (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'DEBUG console')),
-    (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)))
-$tab = $window.FindFirst($Scope::Descendants, $isTab)
+# Right after the window is widened again, the tab can be missing for a moment while the page
+# lays itself out, so wait for it like any other element instead of looking only once.
+$tab = Find-Element $window 'DEBUG console' -type ([System.Windows.Automation.ControlType]::TabItem)
 $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 $console = Find-Element $window 'DEBUG command'
 foreach ($line in 'A 100', 'MOV AX,5', '') {
