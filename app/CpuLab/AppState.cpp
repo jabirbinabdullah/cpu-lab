@@ -86,6 +86,22 @@ void AppState::setEditorFontSize(double size) {
     settings_.set("editorFontSize", std::to_string(static_cast<int>(size)));
 }
 
+cpulab::viewmodel::PresentationOptions AppState::presentation() const {
+    return cpulab::viewmodel::readPresentation(settings_.get("presentation", "off"),
+                                               settings_.get("presentationSize", "150"));
+}
+
+void AppState::setPresentation(cpulab::viewmodel::PresentationOptions options) {
+    settings_.set("presentation", cpulab::viewmodel::presentationOnText(options.on));
+    settings_.set("presentationSize", cpulab::viewmodel::presentationPercentText(options.percent));
+    const auto listeners = presentationListeners; // a listener may add another while we loop
+    for (const auto& listener : listeners) {
+        if (listener) {
+            listener();
+        }
+    }
+}
+
 std::string AppState::setting(std::string_view key) const {
     return settings_.get(key);
 }

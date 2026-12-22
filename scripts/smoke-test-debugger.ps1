@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
-# way a student would, through Windows UI Automation, then opens the About page and its licence.
+# way a student would, through Windows UI Automation, turns presentation mode on and off, then
+# opens the About page and its licence.
 # It fails if the app closes by itself or the About page is missing something.
 # When the app crashes, it prints the Windows error report and, where the Windows debugger is
 # installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
@@ -267,6 +268,32 @@ if ($source.Current.Value -notmatch 'mov ax, 5') { throw "Copy to Source did not
 Write-Host '    OK: a program typed with A can be copied to Source.'
 
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
+
+Write-Host '==> Presentation mode'
+# The menu item turns it on, the Debugger still works at the larger size, Ctrl+Shift+P turns it off.
+$present = Find-Starting $window 'Presentation mode: off'
+try {
+    $present.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+} catch {
+    $present.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+}
+Assert-Running 'after turning presentation mode on'
+$null = Find-Starting $window 'Presentation mode: on' 5
+Press $window 'Reset'
+Press $window 'Step'
+Assert-Running 'after pressing Step in presentation mode'
+Send-Shortcut '^+p'
+$null = Find-Starting $window 'Presentation mode: off' 5
+Assert-Running 'after turning presentation mode off with Ctrl+Shift+P'
+$settings = Find-Element $window 'Settings'
+try {
+    $settings.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+} catch {
+    $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+$null = Find-Element $window 'Presentation text size'
+Assert-Running 'after opening Settings'
+Write-Host '    OK: presentation mode turns on from the menu and off with Ctrl+Shift+P.'
 
 Write-Host '==> About page'
 $about = Find-Element $window 'About'

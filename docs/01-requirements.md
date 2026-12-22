@@ -122,7 +122,7 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 
 | ID | Feature | Priority |
 |---|---|---|
-| F-CLS1 | Presentation mode: larger text and high contrast for the projector | Must |
+| F-CLS1 | Presentation mode: larger text and high contrast for the projector. Since 1.1: one switch (menu item, Settings, or Ctrl+Shift+P) enlarges every page to 125, 150, 175 or 200 percent and strengthens text and border colours | Must |
 | F-CLS2 | Save and open a session (code, memory, registers, breakpoints) as one file to share with students | Must |
 | F-CLS3 | Export what is on screen (registers, memory, disassembly) as text for lab reports | Must |
 | F-CLS4 | User interface in English and Bahasa Indonesia | Should |

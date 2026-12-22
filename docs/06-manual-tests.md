@@ -87,7 +87,6 @@ their manual tests are marked **Not built** for now. They are listed so nothing 
 
 | ID | Requirement | Priority | What exists now |
 |---|---|---|---|
-| F-CLS1 | Presentation mode (one switch: larger text, high contrast) | Must | Text size setting and Windows high contrast only |
 | F-CLS2 | Save and open a whole session (code, memory, registers, breakpoints) | Must | Saves and opens the source code only |
 | F-CLS3 | Export what is on screen as text for lab reports | Must | Not yet |
 | F-UI1 | Dashboard with movable, resizable panels | Must | Fixed page layouts |
@@ -117,7 +116,17 @@ real PC. Follow `docs/08-release.md`, part 4.
 | M41 | Q8 | Run the script with `-Uninstall`. | CPU Lab is gone from every account's Start menu. Microsoft's runtime stays (other apps may use it). | |
 | M42 | Q8 | Double-click the `.msix` on a PC that does **not** trust the classroom certificate. | Windows refuses it and names the publisher as not trusted. This shows the package is signed. | |
 
-## 8. Results
+## 8. Version 1.1: Classroom essentials
+
+New tests for the features added in version 1.1 (see `docs/09-roadmap.md`). GitHub's UI
+Automation test turns presentation mode on and off on every build; it cannot judge how the
+screen looks, so a person still does these.
+
+| ID | Checks | Scenario | Expected result | Result |
+|---|---|---|---|---|
+| M43 | F-CLS1 | **Presentation mode.** Open the Debugger with a program. Press **Presentation mode: off** at the bottom of the menu. Visit every page. Then press Ctrl+Shift+P. In **Settings**, pick each **Presentation text size** and turn the switch on and off. Try light and dark colours. Close and reopen CPU Lab. | The menu item reads "on" and every page, the menu included, becomes larger; secondary text and borders become darker (light) or brighter (dark), and the background is plain. Nothing is cut off; the page scrolls where needed. Ctrl+Shift+P turns it off from any page. Each size changes the page at once. After reopening, the last choice is kept. Pop-up menus keep their normal size. | |
+
+## 9. Results
 
 | Date | Tester | PC and Windows version | Passed | Failed | Not built | Notes |
 |---|---|---|---|---|---|---|

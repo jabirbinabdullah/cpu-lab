@@ -24,7 +24,8 @@ target_link_libraries(cpulab_platform_tests PRIVATE cpulab::platform GTest::gtes
 cpulab_set_warnings(cpulab_platform_tests)
 gtest_discover_tests(cpulab_platform_tests)
 
-add_executable(cpulab_viewmodel_tests viewmodel/ViewModelTests.cpp viewmodel/InsideCpuViewModelTests.cpp)
+add_executable(cpulab_viewmodel_tests viewmodel/ViewModelTests.cpp viewmodel/InsideCpuViewModelTests.cpp
+  viewmodel/PresentationTests.cpp)
 target_link_libraries(cpulab_viewmodel_tests PRIVATE cpulab::viewmodel GTest::gtest_main)
 cpulab_set_warnings(cpulab_viewmodel_tests)
 gtest_discover_tests(cpulab_viewmodel_tests)

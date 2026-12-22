@@ -15,6 +15,10 @@
     </Window.SystemBackdrop>
 
     <Grid x:Name="RootGrid">
+        <Grid.KeyboardAccelerators>
+            <!-- Presentation mode on and off from any page (F-CLS1). -->
+            <KeyboardAccelerator Key="P" Modifiers="Control,Shift" Invoked="OnPresentationShortcut" />
+        </Grid.KeyboardAccelerators>
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="*" />
@@ -34,12 +38,15 @@
             </StackPanel>
         </Grid>
 
-        <NavigationView x:Name="NavView" Grid.Row="1"
+        <!-- Presentation mode enlarges everything in here. MainWindow.xaml.cpp sets the scale. -->
+        <Grid x:Name="ZoomHost" Grid.Row="1" SizeChanged="OnZoomHostSizeChanged">
+        <NavigationView x:Name="NavView"
                         IsBackButtonVisible="Collapsed"
                         IsSettingsVisible="True"
                         PaneDisplayMode="Left"
                         OpenPaneLength="220"
-                        SelectionChanged="OnNavSelectionChanged">
+                        SelectionChanged="OnNavSelectionChanged"
+                        ItemInvoked="OnNavItemInvoked">
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Debugger" Tag="debugger" ToolTipService.ToolTip="Write, assemble and step through a program">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Repair" /></NavigationViewItem.Icon>
@@ -55,6 +62,10 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
+                <!-- Turns presentation mode on and off; it never becomes the selected page. -->
+                <NavigationViewItem x:Name="PresentationItem" Tag="presentation" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="About" Tag="about" ToolTipService.ToolTip="Version, credits, licence and contact">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
@@ -62,5 +73,6 @@
 
             <Frame x:Name="ContentFrame" />
         </NavigationView>
+        </Grid>
     </Grid>
 </Window>

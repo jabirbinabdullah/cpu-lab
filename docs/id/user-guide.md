@@ -126,6 +126,11 @@ dijelaskan, tetapi tidak dijalankan.)
 
 - **CPU to start with:** CPU yang dipilih Debugger saat CPU Lab dibuka.
 - **Editor text size:** memperbesar tampilan kode untuk proyektor.
+- **Presentation mode:** satu sakelar yang memperbesar semua halaman (125 sampai 200 persen) dan
+  membuat teks serta garis tepinya lebih tegas, dengan latar polos, untuk proyektor. Nyalakan di
+  sini, dengan **Presentation mode** di bagian bawah menu, atau dengan Ctrl+Shift+P di halaman
+  mana pun. Menu yang muncul (pop-up) tetap berukuran normal. Pilihan ini diingat untuk
+  pemakaian berikutnya.
 - **Colours:** mengikuti pengaturan Windows, terang (light), atau gelap (dark). Tema kontras
   Windows juga didukung.
 
@@ -147,6 +152,7 @@ suggest an idea**: tombol ini membuka halaman GitHub CPU Lab di browser Anda.
 | Shift+F10 | | Previous |
 | Shift+F11 | Back | |
 | Ctrl+F | | (File Inspector: search) |
+| Ctrl+Shift+P | Presentation mode nyala atau mati (semua halaman) | |
 
 Setiap tombol dapat dicapai dengan Tab dan ditekan dengan Enter atau Space. Narrator membacakan
 setiap kontrol.

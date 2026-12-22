@@ -112,6 +112,10 @@ up to SSE4.2, AES-NI, POPCNT and BMI1. AVX instructions are shown and explained 
 
 - **CPU to start with:** the CPU the Debugger picks when CPU Lab opens.
 - **Editor text size:** make the code bigger for a projector.
+- **Presentation mode:** one switch that makes every page larger (125 to 200 percent) and its text
+  and borders darker, with a plain background, for a projector. Turn it on here, with
+  **Presentation mode** at the bottom of the menu, or with Ctrl+Shift+P on any page. Menus that
+  pop up keep their normal size. The choice is kept for the next time.
 - **Colours:** use the Windows setting, light, or dark. Windows contrast themes work too.
 
 Settings are kept for each Windows account.
@@ -132,6 +136,7 @@ Lab's GitHub page in your browser.
 | Shift+F10 | | Previous |
 | Shift+F11 | Back | |
 | Ctrl+F | | (File Inspector: search) |
+| Ctrl+Shift+P | Presentation mode on or off (any page) | |
 
 Every button can be reached with Tab and pressed with Enter or Space. Narrator reads every
 control.

@@ -29,6 +29,18 @@
                 </StackPanel>
             </Border>
 
+            <!-- Presentation mode (F-CLS1). Its words come from the screen-text table in code. -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="PresentationTitle" Style="{StaticResource PanelTitle}" />
+                    <ToggleSwitch x:Name="PresentationSwitch" Toggled="OnPresentationToggled" />
+                    <ComboBox x:Name="PresentationSizeBox" MinWidth="200"
+                              SelectionChanged="OnPresentationSizeChanged" />
+                    <TextBlock x:Name="PresentationHelp" Style="{StaticResource WrapText}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource Card}">
                 <StackPanel Spacing="8">
                     <TextBlock Text="Debugger" Style="{StaticResource PanelTitle}" />
