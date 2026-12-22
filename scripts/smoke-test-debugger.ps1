@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
-# way a student would, through Windows UI Automation, then opens the About page and its licence.
+# way a student would, through Windows UI Automation, makes one prediction with "Predict, then
+# step", reads the Explain tab, turns presentation mode on and off, then opens the About page
+# and its licence.
 # It fails if the app closes by itself or the About page is missing something.
 # When the app crashes, it prints the Windows error report and, where the Windows debugger is
 # installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
@@ -267,6 +269,55 @@ if ($source.Current.Value -notmatch 'mov ax, 5') { throw "Copy to Source did not
 Write-Host '    OK: a program typed with A can be copied to Source.'
 
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
+
+Write-Host '==> Predict, then step'
+# F-CLS7: Source now holds "mov ax, 5" (x86-16). Guess AX, step, and read the score.
+Press $window 'Assemble'
+Assert-Running 'after assembling for the prediction'
+$tab = Find-Element $window 'Predict, then step' -type ([System.Windows.Automation.ControlType]::TabItem)
+$tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+$guess = Find-Element $window 'I expect'
+$guess.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('5')
+Press $window 'Step and check'
+Assert-Running 'after Step and check'
+$null = Find-Starting $window 'Score: 1 right out of 1' 5
+Write-Host '    OK: a right guess for AX is counted.'
+
+Write-Host '==> Explain'
+# F-EXPL: the step above ran "mov ax, 5", so the Explain tab names it and says no flag changed.
+$tab = Find-Element $window 'Explain' -type ([System.Windows.Automation.ControlType]::TabItem)
+$tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+Assert-Running 'after opening the Explain tab'
+$null = Find-Starting $window 'Last step: mov ax, 5' 5
+$null = Find-Starting $window 'The last step did not change any flags.' 5
+Write-Host '    OK: the Explain tab explains the last step.'
+
+Write-Host '==> Presentation mode'
+# Ctrl+Shift+P turns it on, the Debugger still steps at the larger size (F10, because the larger
+# toolbar moves buttons into its "more" menu), and Ctrl+Shift+P turns it off. UI Automation
+# cannot press the menu item itself (neither Invoke, Select nor a mouse click toggled it on
+# GitHub's runner), so a person checks the menu item in manual test M43.
+$null = Find-Starting $window 'Presentation mode: off'
+Send-Shortcut '^+p'
+Assert-Running 'after turning presentation mode on'
+$null = Find-Starting $window 'Presentation mode: on' 5
+Send-Shortcut '^+{F5}'
+$null = Find-Starting $window 'Instructions run: 0' 5
+Send-Shortcut '{F10}'
+Assert-Running 'after stepping in presentation mode'
+$null = Find-Starting $window 'Instructions run: 1' 5
+Send-Shortcut '^+p'
+$null = Find-Starting $window 'Presentation mode: off' 5
+Assert-Running 'after turning presentation mode off with Ctrl+Shift+P'
+$settings = Find-Element $window 'Settings'
+try {
+    $settings.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+} catch {
+    $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+$null = Find-Element $window 'Presentation text size'
+Assert-Running 'after opening Settings'
+Write-Host '    OK: Ctrl+Shift+P turns presentation mode on and off, and Step works at the larger size.'
 
 Write-Host '==> About page'
 $about = Find-Element $window 'About'

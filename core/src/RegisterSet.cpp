@@ -66,6 +66,15 @@ std::vector<Flag> decodeFlags(Mode mode, std::uint64_t flagsValue) {
     return flags;
 }
 
+std::optional<DebugFlagText> debugFlagText(std::string_view symbol) {
+    for (const auto& d : kX86Flags) {
+        if (symbol == d.symbol && *d.debugSet != '\0') {
+            return DebugFlagText{d.debugClear, d.debugSet};
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<std::uint64_t> RegisterSet::value(std::string_view name) const {
     const auto it = std::find_if(registers.begin(), registers.end(), [&](const Register& r) {
         return std::equal(r.name.begin(), r.name.end(), name.begin(), name.end(),

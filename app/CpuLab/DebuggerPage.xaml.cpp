@@ -9,6 +9,7 @@
 #include "AppState.h"
 #include "Ui.h"
 #include "cpulab/viewmodel/Format.hpp"
+#include "cpulab/viewmodel/Text.hpp"
 
 namespace winrt::CpuLab::implementation {
 
@@ -53,6 +54,23 @@ std::wstring lowerExtension(std::filesystem::path const& path) {
 void DebuggerPage::InitializeComponent() {
     DebuggerPageT<DebuggerPage>::InitializeComponent();
     SourceBox().PlaceholderText(ui::wide(cpulab::viewmodel::DebuggerViewModel::sourceHint()));
+    {
+        using cpulab::viewmodel::text;
+        PredictTab().Header(box_value(ui::wide(text("predict.tab"))));
+        ExplainTab().Header(box_value(ui::wide(text("explain.tab"))));
+        PredictHelp().Text(ui::wide(text("predict.help")));
+        PredictTargetBox().Header(box_value(ui::wide(text("predict.target"))));
+        PredictGuessBox().Header(box_value(ui::wide(text("predict.guess"))));
+        PredictGuessBox().PlaceholderText(ui::wide(text("predict.guessHint")));
+        PredictButton().Content(box_value(ui::wide(text("predict.button"))));
+        PredictResetButton().Content(box_value(ui::wide(text("predict.resetScore"))));
+        SaveSessionButton().Label(ui::wide(text("session.save")));
+        ToolTipService::SetToolTip(SaveSessionButton(),
+                                   box_value(ui::wide(text("session.saveTooltip"))));
+        ExportTextButton().Label(ui::wide(text("session.export")));
+        ToolTipService::SetToolTip(ExportTextButton(),
+                                   box_value(ui::wide(text("session.exportTooltip"))));
+    }
 
     auto& state = AppState::instance();
     for (const Mode mode : kAllModes) {
@@ -331,11 +349,13 @@ void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
     }
     std::optional<std::filesystem::path> path;
     try {
-        path = ui::pickOpenFile(state.window,
-                                {{L"Source or .COM program", L"*.asm;*.s;*.txt;*.com;*.bin"},
-                                 {L"Assembly source", L"*.asm;*.s;*.txt"},
-                                 {L".COM program or raw machine code", L"*.com;*.bin"},
-                                 {L"All files", L"*.*"}});
+        path = ui::pickOpenFile(
+            state.window,
+            {{L"Source, .COM program or session", L"*.asm;*.s;*.txt;*.com;*.bin;*.cpulab"},
+             {L"Assembly source", L"*.asm;*.s;*.txt"},
+             {std::wstring{ui::wide(cpulab::viewmodel::text("session.fileType"))}, L"*.cpulab"},
+             {L".COM program or raw machine code", L"*.com;*.bin"},
+             {L"All files", L"*.*"}});
     } catch (hresult_error const& error) {
         showResult({false, ui::narrow(error.message())}, L"The Open window could not be shown");
         return;
@@ -352,6 +372,27 @@ void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
 
     const auto name = ui::narrow(hstring{path->filename().wstring()});
     const auto ext = lowerExtension(*path);
+    if (ext == L".cpulab") {
+        // F-CLS2: a whole session, which may be for another CPU.
+        const std::string text(bytes->begin(), bytes->end());
+        const ActionResult opened = vm->openSession(text);
+        if (!opened.ok) {
+            showResult(opened, ui::wide(cpulab::viewmodel::text("session.openFailed")).c_str());
+            return;
+        }
+        ready_ = false;
+        ModeBox().SelectedIndex(indexOf(vm->mode()));
+        ready_ = true;
+        state.setStartMode(vm->mode());
+        state.debuggerFile.clear(); // Save writes the source, so it must not overwrite the session
+        SourceBox().Text(ui::wide(vm->source()));
+        SourceTitle().Text(L"Source");
+        memoryStart_ = DebuggerViewModel::programStart(vm->mode());
+        const ActionResult result{true, "Opened " + name + ". " + opened.message};
+        showResult(result, L"");
+        refresh(&result);
+        return;
+    }
     ActionResult result;
     if (ext == L".com" || ext == L".bin") {
         // A .COM file is 8086 machine code, so it always runs in x86-16.
@@ -413,6 +454,70 @@ void DebuggerPage::OnSave(IInspectable const&, RoutedEventArgs const&) {
                               "Saved " + ui::narrow(hstring{path->filename().wstring()}) + "."};
     showResult(result, L"");
     announce(ui::wide(result.message));
+}
+
+std::optional<std::wstring> DebuggerPage::saveText(std::string const& text,
+                                                   wchar_t const* defaultName,
+                                                   std::wstring const& typeName,
+                                                   wchar_t const* extension,
+                                                   wchar_t const* failTitle) {
+    auto& state = AppState::instance();
+    std::optional<std::filesystem::path> path;
+    try {
+        path = ui::pickSaveFile(state.window, {{typeName, std::wstring(L"*.") + extension}},
+                                extension, defaultName);
+    } catch (hresult_error const& error) {
+        showResult({false, ui::narrow(error.message())}, L"The Save window could not be shown");
+        return std::nullopt;
+    }
+    if (!path) {
+        return std::nullopt;
+    }
+    std::string error;
+    if (!ui::writeFile(*path, cpulab::viewmodel::windowsNewlines(text), error)) {
+        showResult({false, error}, failTitle);
+        return std::nullopt;
+    }
+    return path->filename().wstring();
+}
+
+void DebuggerPage::OnSaveSession(IInspectable const&, RoutedEventArgs const&) {
+    using cpulab::viewmodel::text;
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const auto failTitle = ui::wide(text("session.saveFailed"));
+    const auto session = vm->saveSession();
+    if (!session) {
+        showResult({false, session.error()}, failTitle.c_str());
+        return;
+    }
+    if (const auto name =
+            saveText(*session, L"session.cpulab", std::wstring{ui::wide(text("session.fileType"))},
+                     L"cpulab", failTitle.c_str())) {
+        const ActionResult result{
+            true, cpulab::viewmodel::fill(text("session.saved"), {ui::narrow(hstring{*name})})};
+        showResult(result, L"");
+        announce(ui::wide(result.message));
+    }
+}
+
+void DebuggerPage::OnExportText(IInspectable const&, RoutedEventArgs const&) {
+    using cpulab::viewmodel::text;
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const auto failTitle = ui::wide(text("session.exportFailed"));
+    if (const auto name =
+            saveText(vm->exportText(memoryStart_), L"debugger.txt",
+                     std::wstring{ui::wide(text("session.textType"))}, L"txt", failTitle.c_str())) {
+        const ActionResult result{
+            true, cpulab::viewmodel::fill(text("session.exported"), {ui::narrow(hstring{*name})})};
+        showResult(result, L"");
+        announce(ui::wide(result.message));
+    }
 }
 
 void DebuggerPage::OnMemoryGo(IInspectable const&, RoutedEventArgs const&) {
@@ -479,6 +584,79 @@ void DebuggerPage::OnConsoleKeyDown(IInspectable const&, Input::KeyRoutedEventAr
     refresh(); // commands such as T and G change the CPU
 }
 
+void DebuggerPage::OnPredict(IInspectable const&, RoutedEventArgs const&) {
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const int index = PredictTargetBox().SelectedIndex();
+    const std::string target = index >= 0 && static_cast<std::size_t>(index) < quizTargets_.size()
+                                   ? quizTargets_[static_cast<std::size_t>(index)]
+                                   : std::string{};
+    const auto before = vm->instructionsRun();
+    const auto outcome = quiz_.stepAndCheck(*vm, target, ui::narrow(PredictGuessBox().Text()));
+    PredictResult().Severity(!outcome.checked  ? InfoBarSeverity::Warning
+                             : outcome.matched ? InfoBarSeverity::Success
+                                               : InfoBarSeverity::Error);
+    PredictResult().Message(ui::wide(outcome.message));
+    PredictResult().IsOpen(true);
+    if (vm->instructionsRun() != before) {
+        // The program stepped: show the new state, as Step does, and keep the score.
+        const ActionResult stepped{true, outcome.message};
+        refresh(&stepped);
+    } else {
+        drawPredict(*vm);
+        announce(ui::wide(outcome.message));
+    }
+    PredictGuessBox().SelectAll();
+}
+
+void DebuggerPage::OnPredictKeyDown(IInspectable const&, Input::KeyRoutedEventArgs const& args) {
+    if (args.Key() == Windows::System::VirtualKey::Enter) {
+        args.Handled(true);
+        OnPredict(nullptr, nullptr);
+    }
+}
+
+void DebuggerPage::OnPredictResetScore(IInspectable const&, RoutedEventArgs const&) {
+    quiz_.resetScore();
+    PredictResult().IsOpen(false);
+    PredictScore().Text(ui::wide(quiz_.scoreText()));
+}
+
+void DebuggerPage::drawPredict(DebuggerViewModel const& vm) {
+    std::vector<std::string> names;
+    for (auto const& t : cpulab::viewmodel::predictionTargets(vm)) {
+        names.push_back(t.name);
+    }
+    if (names != quizTargets_) {
+        // Another CPU: offer its registers and flags, keeping the same name picked if it exists.
+        const int old = PredictTargetBox().SelectedIndex();
+        const std::string picked = old >= 0 && static_cast<std::size_t>(old) < quizTargets_.size()
+                                       ? quizTargets_[static_cast<std::size_t>(old)]
+                                       : std::string{};
+        quizTargets_ = names;
+        auto items = PredictTargetBox().Items();
+        items.Clear();
+        int select = names.empty() ? -1 : 0;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            items.Append(box_value(ui::wide(names[i])));
+            if (names[i] == picked) {
+                select = static_cast<int>(i);
+            }
+        }
+        PredictTargetBox().SelectedIndex(select);
+    }
+    if (vm.programBytes() != quizProgram_) {
+        // A new program was assembled or opened, so the score starts again.
+        quizProgram_ = vm.programBytes();
+        quiz_.resetScore();
+        PredictResult().IsOpen(false);
+    }
+    PredictScore().Text(ui::wide(quiz_.scoreText()));
+    PredictButton().IsEnabled(!vm.finished());
+}
+
 void DebuggerPage::showResult(ActionResult const& result, wchar_t const* failTitle) {
     if (result.ok) {
         MessageBar().IsOpen(false);
@@ -508,7 +686,9 @@ void DebuggerPage::refresh(ActionResult const* result) {
     drawMemory(*vm);
     drawStack(*vm);
     drawAnatomy(*vm);
+    drawExplain(*vm);
     drawConsole();
+    drawPredict(*vm);
 
     const auto& output = vm->programOutput();
     OutputText().Text(output.empty() ? hstring{L"The program has not printed anything yet."}
@@ -650,6 +830,39 @@ void DebuggerPage::drawAnatomy(DebuggerViewModel const& vm) {
     }
     if (items.Size() == 0) {
         items.Append(ui::text("There is no instruction to explain here.", L"LabelText"));
+    }
+}
+
+void DebuggerPage::drawExplain(DebuggerViewModel const& vm) {
+    using cpulab::viewmodel::text;
+    auto children = ExplainPanel().Children();
+    children.Clear();
+    auto heading = [&](std::string_view value) {
+        auto block = ui::text(value, L"StrongText");
+        block.Margin(Microsoft::UI::Xaml::ThicknessHelper::FromLengths(0, 10, 0, 0));
+        children.Append(block);
+    };
+    const auto e = vm.explanation();
+    if (e.next.empty()) {
+        children.Append(ui::text(text("explain.noNext"), L"LabelText"));
+    } else {
+        children.Append(ui::text(e.next, L"StrongText"));
+        children.Append(ui::text(e.what, L"WrapText"));
+    }
+    if (!e.address.empty()) {
+        heading(text("explain.heading.address"));
+        for (auto const& line : e.address) {
+            children.Append(ui::text(line, L"WrapText"));
+        }
+    }
+    heading(text("explain.heading.flags"));
+    if (e.last.empty()) {
+        children.Append(ui::text(text("explain.noLast"), L"LabelText"));
+    } else {
+        children.Append(ui::text(e.last, L"LabelText"));
+        for (auto const& line : e.flags) {
+            children.Append(ui::text(line, L"WrapText"));
+        }
     }
 }
 

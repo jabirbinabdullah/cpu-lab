@@ -40,6 +40,20 @@ digits of AX) and the flags:
 | 4 | ADD AL,1 | | | | | | | |
 | 5 | SUB AL,81 | | | | | | | |
 
+## Part B. Predict before you step
+
+Do Part A again, but guess first. Press **Assemble** with the program from **Extra** below, then
+open the **Predict, then step** tab under the code. Before each step, pick CF (carry), type
+what you expect (`CY` or `NC`, or `1` or `0`) and press **Step and check**. Then do it again
+with ZF (`ZR` or `NZ`) and OF (`OV` or `NV`), pressing **Reset** before each round. Write your
+score for each flag:
+
+| Flag | Score |
+| --- | --- |
+| CF | |
+| ZF | |
+| OF | |
+
 ## Questions
 
 1. After step 2, AL is 00. Why is the carry flag on? Why is the zero flag on?
@@ -58,3 +72,7 @@ digits of AX) and the flags:
 Do the same program in the **Source** box at the top (write `0FFh`, `7Fh` and `81h`, because the
 Source box reads numbers as decimal), press **Assemble** and **Step**. Point at each flag in the
 **Flags** panel to read its full name.
+
+When you have answered the questions, press **Reset**, open the **Explain** tab under the code
+and step through the program once more. After each step it says why each flag changed, with
+the numbers. Compare its reasons with your answers to questions 1 to 4.

@@ -31,7 +31,23 @@ This is the modern version of DEBUG.COM.
 6. **Instruction encoding** splits the next instruction into its parts (prefix, opcode, ModRM,
    SIB, displacement, immediate on x86; fields on ARM), so you can see how it is coded.
 7. **Open** and **Save** load and keep your program as a `.asm` text file. **Reset** starts
-   the CPU again.
+   the CPU again. The **...** menu has two more buttons. **Save session** keeps everything as a
+   `.cpulab` file: the CPU, your program, registers, breakpoints and changed memory. Open it
+   with **Open** on any PC to carry on from the same point, for example to share a prepared
+   exercise with students. **Export as text** writes what is on screen (registers, flags, code,
+   memory and stack) to a `.txt` file that you can paste into a lab report.
+8. **Predict, then step** (a tab under the code) turns stepping into a quiz. Pick a register or
+   flag, type what it will be after the next instruction, and press **Step and check** (or
+   Enter). Register values are hex, as in DEBUG: `1F`, `0x1F` or `1Fh`. For a flag, type `1` or
+   `0`, or DEBUG's words such as `ZR` and `NZ`. CPU Lab steps once and says whether you were
+   right. A mistyped guess runs nothing. The score starts again when you assemble or open
+   another program, or when you press **Reset score**.
+9. **Explain** (a tab under the code) says in plain words what the next instruction does. When
+   it reads or writes memory, it works out the address for you, for example
+   `BX (0200) + SI (0004) + 4 = 0208`, and shows the bytes held there. After each **Step** it
+   also says why each flag changed, with the numbers, for example "CF is 1 because the unsigned
+   sum 255 + 1 = 256 is more than 255". **Run**, **Back** and DEBUG commands are not one step,
+   so after them this part waits for the next **Step**.
 
 Point at a flag to see its full name and what it means.
 
@@ -112,6 +128,10 @@ up to SSE4.2, AES-NI, POPCNT and BMI1. AVX instructions are shown and explained 
 
 - **CPU to start with:** the CPU the Debugger picks when CPU Lab opens.
 - **Editor text size:** make the code bigger for a projector.
+- **Presentation mode:** one switch that makes every page larger (125 to 200 percent) and its text
+  and borders darker, with a plain background, for a projector. Turn it on here, with
+  **Presentation mode** at the bottom of the menu, or with Ctrl+Shift+P on any page. Menus that
+  pop up keep their normal size. The choice is kept for the next time.
 - **Colours:** use the Windows setting, light, or dark. Windows contrast themes work too.
 
 Settings are kept for each Windows account.
@@ -132,6 +152,7 @@ Lab's GitHub page in your browser.
 | Shift+F10 | | Previous |
 | Shift+F11 | Back | |
 | Ctrl+F | | (File Inspector: search) |
+| Ctrl+Shift+P | Presentation mode on or off (any page) | |
 
 Every button can be reached with Tab and pressed with Enter or Space. Narrator reads every
 control.

@@ -94,7 +94,7 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 | F-CMP | CISC vs RISC side by side: the same small program in x86 and ARM, showing variable-length vs fixed-length instructions and instruction counts | Should |
 | F-HIST | Step back: undo the last steps to see what changed (state history) | Should |
 | F-STACK | Stack panel: shows pushes and pops and the stack pointer moving | Must |
-| F-EXPL | Short plain-language explanation of the current instruction (what it does to registers and flags) | Should |
+| F-EXPL | Short plain-language explanation of the current instruction (what it does to registers and flags). Since 1.1: an **Explain** tab on the Debugger page says in plain words what the next instruction does, works out any memory address it uses step by step (registers, offset, and in 16-bit mode the segment) with the bytes held there, and after a single Step says why each flag changed, with the numbers (for example why carry or overflow was set); it covers x86 and ARM | Should |
 
 ### File inspection
 
@@ -122,13 +122,13 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 
 | ID | Feature | Priority |
 |---|---|---|
-| F-CLS1 | Presentation mode: larger text and high contrast for the projector | Must |
-| F-CLS2 | Save and open a session (code, memory, registers, breakpoints) as one file to share with students | Must |
-| F-CLS3 | Export what is on screen (registers, memory, disassembly) as text for lab reports | Must |
+| F-CLS1 | Presentation mode: larger text and high contrast for the projector. Since 1.1: one switch (menu item, Settings, or Ctrl+Shift+P) enlarges every page to 125, 150, 175 or 200 percent and strengthens text and border colours | Must |
+| F-CLS2 | Save and open a session (code, memory, registers, breakpoints) as one file to share with students. Since 1.1: **Save session** in the Debugger's **...** menu writes a `.cpulab` text file with the CPU, source, machine code, registers, breakpoints and changed memory; **Open** reads it back on any PC and refuses a damaged file without changing anything | Must |
+| F-CLS3 | Export what is on screen (registers, memory, disassembly) as text for lab reports. Since 1.1: **Export as text** in the Debugger's **...** menu writes the registers, flags, code around the next instruction, the memory rows on screen, the stack and the program's output to a `.txt` file | Must |
 | F-CLS4 | User interface in English and Bahasa Indonesia | Should |
 | F-CLS5 | Built-in sample programs (hello world, loops, string copy, stack and calls) for each CPU | Should |
 | F-CLS6 | Guided lab mode: step-by-step exercises with checks | Could |
-| F-CLS7 | Predict, then step: type the expected register or flag value and have it checked (planned for 1.1) | Should |
+| F-CLS7 | Predict, then step: type the expected register or flag value and have it checked. Since 1.1: a **Predict, then step** tab on the Debugger page takes a register (hex, as in DEBUG) or a flag (1/0, set/clear or DEBUG words such as ZR), refuses a mistyped guess without running anything, steps once, says whether the guess matched, and keeps a score that starts again for each new program | Should |
 
 ### Input, output and interrupts (added 19 December 2026, see 09-roadmap.md)
 

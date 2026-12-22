@@ -10,6 +10,7 @@
 #include "cpulab/core/Expected.hpp"
 #include "cpulab/core/Machine.hpp"
 #include "cpulab/core/Types.hpp"
+#include "cpulab/viewmodel/Explain.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -139,6 +140,20 @@ class DebuggerViewModel {
     [[nodiscard]] std::string consoleHint() const;
     /// What an empty Source box says. Its lines are short, since the box does not wrap.
     [[nodiscard]] static std::string sourceHint();
+    /// The whole session as readable text (F-CLS2): CPU, source, program bytes, registers,
+    /// breakpoints and every byte of memory that differs from a freshly loaded program.
+    /// Undo history and printed output are not kept.
+    [[nodiscard]] Expected<std::string> saveSession() const;
+    /// Opens a saved session, switching the CPU if needed. A damaged file changes nothing.
+    ActionResult openSession(std::string_view text);
+    /// What the screen shows (registers, flags, code, memory from `memoryStart`, stack, output)
+    /// as plain text for a lab report (F-CLS3).
+    [[nodiscard]] std::string exportText(Address memoryStart) const;
+    /// Plain words for the next instruction, the memory it uses, and why the last single step
+    /// left each flag as it is (F-EXPL). After Run, Back or a console command there is no
+    /// last step to explain until the next Step.
+    [[nodiscard]] Explanation explanation() const;
+
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }
     [[nodiscard]] std::uint64_t instructionsRun() const noexcept { return instructions_; }
     [[nodiscard]] const std::string& status() const noexcept { return status_; }
@@ -149,6 +164,8 @@ class DebuggerViewModel {
     void beforeAction();
     void afterAction(bool fromStepRecord);
     ActionResult finish(ActionResult result);
+    struct SessionData;
+    ActionResult applySession(const SessionData& data);
 
     Mode mode_;
     std::unique_ptr<Machine> machine_;
@@ -159,6 +176,12 @@ class DebuggerViewModel {
     std::vector<Address> savedBreakpoints_;
     std::optional<RegisterSet> previous_;
     std::set<Address> changedMemory_;
+    struct LastStep {
+        Address pc = 0;
+        RegisterSet before;
+        std::vector<MemoryChange> memory;
+    };
+    std::optional<LastStep> lastStep_; ///< the last single Step, for the flag reasons
     [[nodiscard]] bool nothingToRun() const;
 
     std::string output_;

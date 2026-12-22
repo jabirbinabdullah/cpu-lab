@@ -41,6 +41,20 @@ digit terbawah dari AX) dan flag-nya:
 | 4 | ADD AL,1 | | | | | | | |
 | 5 | SUB AL,81 | | | | | | | |
 
+## Bagian B. Tebak sebelum melangkah
+
+Kerjakan Bagian A sekali lagi, tetapi tebak dulu. Tekan **Assemble** dengan program dari
+bagian **Tambahan** di bawah, lalu buka tab **Predict, then step** di bawah kode. Sebelum setiap
+langkah, pilih CF (carry), ketik yang Anda perkirakan (`CY` atau `NC`, atau `1` atau `0`), lalu
+tekan **Step and check**. Ulangi dengan ZF (`ZR` atau `NZ`) dan OF (`OV` atau `NV`), dan tekan
+**Reset** sebelum setiap putaran. Tulis skor Anda untuk setiap flag:
+
+| Flag | Skor |
+| --- | --- |
+| CF | |
+| ZF | |
+| OF | |
+
 ## Pertanyaan
 
 1. Setelah langkah 2, AL bernilai 00. Mengapa flag carry menyala? Mengapa flag zero menyala?
@@ -61,3 +75,8 @@ digit terbawah dari AX) dan flag-nya:
 Jalankan program yang sama di kotak **Source** di bagian atas (tulis `0FFh`, `7Fh`, dan `81h`,
 karena kotak Source membaca angka sebagai desimal), lalu tekan **Assemble** dan **Step**. Arahkan
 penunjuk mouse ke setiap flag pada panel **Flags** untuk membaca nama lengkapnya.
+
+Setelah Anda menjawab pertanyaan, tekan **Reset**, buka tab **Explain** di bawah kode, lalu
+jalankan program sekali lagi langkah demi langkah. Setelah setiap langkah, tab ini menjelaskan
+mengapa setiap flag berubah, lengkap dengan angkanya (dalam bahasa Inggris). Bandingkan
+alasannya dengan jawaban Anda untuk pertanyaan 1 sampai 4.

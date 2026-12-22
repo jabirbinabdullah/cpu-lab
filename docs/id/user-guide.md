@@ -36,7 +36,26 @@ Halaman ini adalah versi modern dari DEBUG.COM. Petunjuk langkah demi langkah ad
    opcode, ModRM, SIB, displacement, immediate pada x86; field pada ARM), sehingga Anda dapat
    melihat cara instruksi itu dikodekan.
 7. **Open** dan **Save** memuat dan menyimpan program Anda sebagai file teks `.asm`. **Reset**
-   memulai ulang CPU.
+   memulai ulang CPU. Menu **...** berisi dua tombol lagi. **Save session** menyimpan semuanya
+   sebagai file `.cpulab`: CPU, program, register, breakpoint, dan memori yang berubah. Buka
+   dengan **Open** di PC mana pun untuk melanjutkan dari titik yang sama, misalnya untuk
+   membagikan latihan yang sudah disiapkan kepada mahasiswa. **Export as text** menulis isi
+   layar (register, flag, kode, memori, dan stack) ke file `.txt` yang dapat ditempel ke laporan
+   praktikum.
+8. **Predict, then step** (tab di bawah kode) menjadikan langkah demi langkah sebagai kuis.
+   Pilih register atau flag, ketik nilainya setelah instruksi berikutnya, lalu tekan **Step and
+   check** (atau Enter). Nilai register ditulis heksadesimal, seperti di DEBUG: `1F`, `0x1F`,
+   atau `1Fh`. Untuk flag, ketik `1` atau `0`, atau kata DEBUG seperti `ZR` dan `NZ`. CPU Lab
+   menjalankan satu langkah dan memberi tahu apakah tebakan Anda benar. Tebakan yang salah
+   ketik tidak menjalankan apa pun. Skor dimulai lagi saat Anda meng-assemble atau membuka
+   program lain, atau saat Anda menekan **Reset score**.
+9. **Explain** (tab di bawah kode) menjelaskan dengan kata-kata sederhana apa yang dilakukan
+   instruksi berikutnya. Jika instruksi itu membaca atau menulis memori, tab ini menghitung
+   alamatnya untuk Anda, misalnya `BX (0200) + SI (0004) + 4 = 0208`, dan menampilkan byte yang
+   ada di sana. Setelah setiap **Step**, tab ini juga menjelaskan mengapa setiap flag berubah,
+   lengkap dengan angkanya, misalnya mengapa CF menjadi 1 karena 255 + 1 = 256 lebih dari 255.
+   Kalimat penjelasannya masih dalam bahasa Inggris. **Run**, **Back**, dan perintah DEBUG
+   tidak dihitung sebagai satu langkah, jadi setelahnya bagian ini menunggu **Step** berikutnya.
 
 Arahkan penunjuk mouse ke sebuah flag untuk melihat nama lengkap dan artinya.
 
@@ -126,6 +145,11 @@ dijelaskan, tetapi tidak dijalankan.)
 
 - **CPU to start with:** CPU yang dipilih Debugger saat CPU Lab dibuka.
 - **Editor text size:** memperbesar tampilan kode untuk proyektor.
+- **Presentation mode:** satu sakelar yang memperbesar semua halaman (125 sampai 200 persen) dan
+  membuat teks serta garis tepinya lebih tegas, dengan latar polos, untuk proyektor. Nyalakan di
+  sini, dengan **Presentation mode** di bagian bawah menu, atau dengan Ctrl+Shift+P di halaman
+  mana pun. Menu yang muncul (pop-up) tetap berukuran normal. Pilihan ini diingat untuk
+  pemakaian berikutnya.
 - **Colours:** mengikuti pengaturan Windows, terang (light), atau gelap (dark). Tema kontras
   Windows juga didukung.
 
@@ -147,6 +171,7 @@ suggest an idea**: tombol ini membuka halaman GitHub CPU Lab di browser Anda.
 | Shift+F10 | | Previous |
 | Shift+F11 | Back | |
 | Ctrl+F | | (File Inspector: search) |
+| Ctrl+Shift+P | Presentation mode nyala atau mati (semua halaman) | |
 
 Setiap tombol dapat dicapai dengan Tab dan ditekan dengan Enter atau Space. Narrator membacakan
 setiap kontrol.

@@ -12,8 +12,11 @@
 #include "cpulab/inspect/Formats.hpp"
 #include "cpulab/inspect/Strings.hpp"
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
+#include "cpulab/viewmodel/Explain.hpp"
 #include "cpulab/viewmodel/InsideCpuViewModel.hpp"
 #include "cpulab/viewmodel/InspectorViewModel.hpp"
+#include "cpulab/viewmodel/Predict.hpp"
+#include "cpulab/viewmodel/Text.hpp"
 
 #include <algorithm>
 #include <array>
@@ -141,6 +144,93 @@ void fuzzInsideCpu(Input data) {
     }
 }
 
+// F-CLS7: the target name and the guess are typed by students. The sample program is loaded,
+// then each line "TARGET=GUESS" is checked (and steps the program when the guess is good).
+void fuzzPredict(Input data) {
+    const Mode mode = pickMode(data);
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    (void)d.loadSource(viewmodel::DebuggerViewModel::sampleProgram(mode));
+    viewmodel::PredictionQuiz quiz;
+    std::string_view text = asText(data);
+    for (int i = 0; i < 32 && !text.empty(); ++i) {
+        const auto end = text.find('\n');
+        const auto line = text.substr(0, end);
+        const auto eq = line.find('=');
+        (void)quiz.stepAndCheck(d, line.substr(0, eq),
+                                eq == std::string_view::npos ? ""sv : line.substr(eq + 1));
+        (void)quiz.scoreText();
+        text = end == std::string_view::npos ? std::string_view{} : text.substr(end + 1);
+    }
+    (void)viewmodel::fill(asText(data), {"a", "b"});
+}
+
+// F-CLS2/F-CLS3: a session file can come from anyone, so opening a damaged one must be safe.
+void fuzzSession(Input data) {
+    const Mode mode = pickMode(data);
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    (void)d.openSession(asText(data));
+    (void)d.step();
+    (void)d.saveSession();
+    (void)d.exportText(viewmodel::DebuggerViewModel::programStart(d.mode()));
+}
+
+std::vector<std::uint8_t> savedSession(Mode mode) {
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return {};
+    }
+    auto& d = *vm.value();
+    (void)d.loadSource(viewmodel::DebuggerViewModel::sampleProgram(mode));
+    (void)d.step();
+    (void)d.console(isX86(mode) ? "E 300 41 42" : "E 100100 41 42");
+    const auto text = d.saveSession();
+    std::vector<std::uint8_t> out{static_cast<std::uint8_t>(mode)};
+    if (text.ok()) {
+        out.insert(out.end(), text->begin(), text->end());
+    }
+    return out;
+}
+
+// F-EXPL: the explanation reads the disassembler's text and any program's bytes, so odd operand
+// text and random machine code must never crash it.
+void fuzzExplain(Input data) {
+    const Mode mode = pickMode(data);
+    std::string_view text = asText(data);
+    for (int i = 0; i < 32 && !text.empty(); ++i) {
+        const auto end = text.find('\n');
+        const auto line = text.substr(0, end);
+        const auto space = line.find(' ');
+        const auto mnemonic = line.substr(0, space);
+        const auto operands = space == std::string_view::npos ? ""sv : line.substr(space + 1);
+        (void)viewmodel::describeInstruction(mode, mnemonic, operands);
+        (void)viewmodel::memoryOperands(mode, operands);
+        text = end == std::string_view::npos ? std::string_view{} : text.substr(end + 1);
+    }
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    if (!d.loadBinary(data.first(std::min<std::size_t>(data.size(), 4096))).ok) {
+        return;
+    }
+    for (int i = 0; i < 8; ++i) {
+        (void)d.explanation();
+        if (!d.step().ok) {
+            break;
+        }
+    }
+    (void)d.explanation();
+}
+
 void fuzzParsers(Input data) {
     const std::string_view text = asText(data);
     (void)parseHex(text);
@@ -189,6 +279,24 @@ const std::vector<Target>& allTargets() {
              seed += '\0';
              seed += viewmodel::InsideCpuViewModel::exampleReads();
              return std::vector{bytesOf(seed), bytesOf("x: beq r0, r0, x\0 0 FFFFFFFF 40"sv)};
+         }},
+        {"predict", fuzzPredict,
+         [] {
+             return std::vector{withMode(0, "AX=0\nDX=0x200\nZF=zr\ncf=CY\nIP=1fh\n=5\nQQ=1"),
+                                withMode(5, "X0=FFFFFFFFFFFFFFFF\nZ=1\nx8=40\n{1}{2}{99}{")};
+         }},
+        {"session", fuzzSession,
+         [] {
+             return std::vector{savedSession(Mode::X86_16), savedSession(Mode::Thumb),
+                                withMode(5, "cpulab-session 1\ncpu ARM64\n| x\nprogram 00\n"
+                                            "register X0 FFFFFFFFFFFFFFFFFF\nmemory 0 00\n")};
+         }},
+        {"explain", fuzzExplain,
+         [] {
+             return std::vector{
+                 withMode(0, "mov word ptr es:[bx + si - 4], ax\nrep stosb\nje 0x10a\nadd al, 1"),
+                 withMode(5, "ldr x0, [x1], #8\nstr w2, [sp, #-0x10]!\nb.eq #0x10\nsubs x0, x1"),
+                 std::vector<std::uint8_t>{0, 0xB0, 0xFF, 0x04, 0x01, 0x89, 0x40, 0x04}};
          }},
         {"parsers", fuzzParsers,
          [] {

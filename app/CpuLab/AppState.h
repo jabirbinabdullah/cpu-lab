@@ -9,12 +9,14 @@
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
 #include "cpulab/viewmodel/InsideCpuViewModel.hpp"
 #include "cpulab/viewmodel/InspectorViewModel.hpp"
+#include "cpulab/viewmodel/Presentation.hpp"
 
 #include <array>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace CpuLabApp {
 
@@ -46,6 +48,11 @@ class AppState {
     void setStartMode(cpulab::Mode mode);
     [[nodiscard]] double editorFontSize() const;
     void setEditorFontSize(double size);
+    /// Presentation mode (F-CLS1): on or off, and how big.
+    [[nodiscard]] cpulab::viewmodel::PresentationOptions presentation() const;
+    /// Saves the choice in the settings and tells every listener, so the window and the
+    /// Settings page show the same thing however it was changed.
+    void setPresentation(cpulab::viewmodel::PresentationOptions options);
     [[nodiscard]] std::string setting(std::string_view key) const;
     void setSetting(std::string_view key, std::string_view value);
 
@@ -61,6 +68,9 @@ class AppState {
     HWND window = nullptr;
     /// Called when the theme setting changes, so the window can redraw. Set by MainWindow.
     std::function<void(Theme)> themeChanged;
+    /// Called after presentation mode changes. The window and the Settings page add one each;
+    /// each holds a weak reference, so a closed page does nothing.
+    std::vector<std::function<void()>> presentationListeners;
     /// Text the DEBUG console has shown so far.
     std::string consoleLog;
     /// The file the Debugger's program came from, if any.

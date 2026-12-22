@@ -87,9 +87,6 @@ their manual tests are marked **Not built** for now. They are listed so nothing 
 
 | ID | Requirement | Priority | What exists now |
 |---|---|---|---|
-| F-CLS1 | Presentation mode (one switch: larger text, high contrast) | Must | Text size setting and Windows high contrast only |
-| F-CLS2 | Save and open a whole session (code, memory, registers, breakpoints) | Must | Saves and opens the source code only |
-| F-CLS3 | Export what is on screen as text for lab reports | Must | Not yet |
 | F-UI1 | Dashboard with movable, resizable panels | Must | Fixed page layouts |
 | F-UA4 | Out-of-order settings: issue width 1 to 4, reorder buffer size, execution units | Must | Fixed: 2 per cycle, 8 entries |
 | F-UA8 | Cache settings: size, line size, any associativity, replacement rule, write policy | Must | Direct-mapped or 2-way, LRU, fixed size |
@@ -117,7 +114,21 @@ real PC. Follow `docs/08-release.md`, part 4.
 | M41 | Q8 | Run the script with `-Uninstall`. | CPU Lab is gone from every account's Start menu. Microsoft's runtime stays (other apps may use it). | |
 | M42 | Q8 | Double-click the `.msix` on a PC that does **not** trust the classroom certificate. | Windows refuses it and names the publisher as not trusted. This shows the package is signed. | |
 
-## 8. Results
+## 8. Version 1.1: Classroom essentials
+
+New tests for the features added in version 1.1 (see `docs/09-roadmap.md`). GitHub's UI
+Automation test turns presentation mode on and off, makes one prediction and reads the Explain
+tab on every build; it cannot judge how the screen looks, use file dialogs or check that the
+words are right, so a person still does these.
+
+| ID | Checks | Scenario | Expected result | Result |
+|---|---|---|---|---|
+| M43 | F-CLS1 | **Presentation mode.** Open the Debugger with a program. Press **Presentation mode: off** at the bottom of the menu. Visit every page. Then press Ctrl+Shift+P. In **Settings**, pick each **Presentation text size** and turn the switch on and off. Try light and dark colours. Close and reopen CPU Lab. | The menu item reads "on" and every page, the menu included, becomes larger; secondary text and borders become darker (light) or brighter (dark), and the background is plain. Nothing is cut off; the page scrolls where needed. Ctrl+Shift+P turns it off from any page. Each size changes the page at once. After reopening, the last choice is kept. Pop-up menus keep their normal size. | |
+| M44 | F-CLS7 | **Predict, then step.** In x86 16-bit, assemble `mov al, 0FFh`, `add al, 1`, `int 20h`. Open the **Predict, then step** tab. Pick AX, type `00FF`, press **Step and check**. Pick CF, type `CY`, press Enter. Then type `hello` for AX, and `9` for CF. Press **Reset score**, then **Assemble** a changed program. Repeat once in ARM64 with a flag such as Z. | The first two guesses say "Right" and the program steps each time (Code, Registers and Flags update). The score reads "Score: 2 right out of 2." A mistyped guess shows a yellow message that says nothing was run, and IP does not move. Reset score and a new program both start the score again. A wrong guess shows a red message with both values. ARM flags take 1 or 0. | |
+| M45 | F-CLS2, F-CLS3 | **Save and open a session, export as text.** In x86 16-bit, assemble `mov ax, 1234h`, `mov [0x200], ax`, `int 20h`. Set a breakpoint on the `int 20h` line and press **Step** twice. In the **...** menu press **Save session** and save `test.cpulab`. Press **Export as text** and save `test.txt`. Close CPU Lab, open it again, switch to ARM64, and **Open** `test.cpulab`. Then open `test.cpulab` in Notepad, change the value on the `register AX` line to `xyz`, save, and open it in CPU Lab again. Repeat the save and open once in ARM64 and once in ARM Thumb. | The session opens in x86 16-bit with the same source, AX = 1234, `d 200` in the DEBUG console showing 34 12, the breakpoint dot, and the same next instruction; **Step** goes on from there. The status line says the session was opened and that Back cannot go further back. `test.txt` opens in Notepad with registers, flags, the code with `>` on the next line and `*` on the breakpoint, memory, and the stack. The damaged file shows a red message naming its line number, and the program on screen stays as it was. ARM64 and Thumb sessions reopen in the same CPU and state. | |
+| M46 | F-EXPL | **Explain the current instruction.** In x86 16-bit, assemble `mov al, 0FFh`, `add al, 1`, `mov bx, 200h`, `mov si, 4`, `mov [bx+si+4], al`, `int 20h`. Open the **Explain** tab and press **Step** after each line. Change the first line to `mov al, 7Fh` and step again. Then in ARM64, assemble `mov x1, #5`, `subs x0, x1, #7`, `str x1, [sp, #-16]!` and step. Press **Run** once. | Before each step the tab says in plain words what the next instruction does. After `add al, 1` it says CF is 1 because 255 + 1 = 256 is more than 255 and ZF is 1 because the result is 0; with `7Fh` it says OF is 1 because 127 + 1 = 128 is outside -128 to 127. For `mov [bx+si+4], al` it shows BX (0200) + SI (0004) + 4 = 0208, the segment sum and the byte held there. In ARM64 it says C is 0 because 5 - 7 needs a borrow, and that SP is set to the new address. After `mov` it says no flag changed. After Run it says to press Step to see why the flags changed. No line shows a word such as `explain.` | |
+
+## 9. Results
 
 | Date | Tester | PC and Windows version | Passed | Failed | Not built | Notes |
 |---|---|---|---|---|---|---|
