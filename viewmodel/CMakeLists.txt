@@ -7,6 +7,7 @@ add_library(cpulab_viewmodel
   src/InspectorViewModel.cpp
   src/CpuInfoViewModel.cpp
   src/InsideCpuViewModel.cpp
+  src/Predict.cpp
   src/Presentation.cpp
   src/Text.cpp
 )

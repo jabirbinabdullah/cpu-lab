@@ -128,7 +128,7 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 | F-CLS4 | User interface in English and Bahasa Indonesia | Should |
 | F-CLS5 | Built-in sample programs (hello world, loops, string copy, stack and calls) for each CPU | Should |
 | F-CLS6 | Guided lab mode: step-by-step exercises with checks | Could |
-| F-CLS7 | Predict, then step: type the expected register or flag value and have it checked (planned for 1.1) | Should |
+| F-CLS7 | Predict, then step: type the expected register or flag value and have it checked. Since 1.1: a **Predict, then step** tab on the Debugger page takes a register (hex, as in DEBUG) or a flag (1/0, set/clear or DEBUG words such as ZR), refuses a mistyped guess without running anything, steps once, says whether the guess matched, and keeps a score that starts again for each new program | Should |
 
 ### Input, output and interrupts (added 19 December 2026, see 09-roadmap.md)
 

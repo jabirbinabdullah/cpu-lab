@@ -9,6 +9,7 @@
 #include "AppState.h"
 #include "Ui.h"
 #include "cpulab/viewmodel/Format.hpp"
+#include "cpulab/viewmodel/Text.hpp"
 
 namespace winrt::CpuLab::implementation {
 
@@ -53,6 +54,16 @@ std::wstring lowerExtension(std::filesystem::path const& path) {
 void DebuggerPage::InitializeComponent() {
     DebuggerPageT<DebuggerPage>::InitializeComponent();
     SourceBox().PlaceholderText(ui::wide(cpulab::viewmodel::DebuggerViewModel::sourceHint()));
+    {
+        using cpulab::viewmodel::text;
+        PredictTab().Header(box_value(ui::wide(text("predict.tab"))));
+        PredictHelp().Text(ui::wide(text("predict.help")));
+        PredictTargetBox().Header(box_value(ui::wide(text("predict.target"))));
+        PredictGuessBox().Header(box_value(ui::wide(text("predict.guess"))));
+        PredictGuessBox().PlaceholderText(ui::wide(text("predict.guessHint")));
+        PredictButton().Content(box_value(ui::wide(text("predict.button"))));
+        PredictResetButton().Content(box_value(ui::wide(text("predict.resetScore"))));
+    }
 
     auto& state = AppState::instance();
     for (const Mode mode : kAllModes) {
@@ -479,6 +490,79 @@ void DebuggerPage::OnConsoleKeyDown(IInspectable const&, Input::KeyRoutedEventAr
     refresh(); // commands such as T and G change the CPU
 }
 
+void DebuggerPage::OnPredict(IInspectable const&, RoutedEventArgs const&) {
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const int index = PredictTargetBox().SelectedIndex();
+    const std::string target = index >= 0 && static_cast<std::size_t>(index) < quizTargets_.size()
+                                   ? quizTargets_[static_cast<std::size_t>(index)]
+                                   : std::string{};
+    const auto before = vm->instructionsRun();
+    const auto outcome = quiz_.stepAndCheck(*vm, target, ui::narrow(PredictGuessBox().Text()));
+    PredictResult().Severity(!outcome.checked  ? InfoBarSeverity::Warning
+                             : outcome.matched ? InfoBarSeverity::Success
+                                               : InfoBarSeverity::Error);
+    PredictResult().Message(ui::wide(outcome.message));
+    PredictResult().IsOpen(true);
+    if (vm->instructionsRun() != before) {
+        // The program stepped: show the new state, as Step does, and keep the score.
+        const ActionResult stepped{true, outcome.message};
+        refresh(&stepped);
+    } else {
+        drawPredict(*vm);
+        announce(ui::wide(outcome.message));
+    }
+    PredictGuessBox().SelectAll();
+}
+
+void DebuggerPage::OnPredictKeyDown(IInspectable const&, Input::KeyRoutedEventArgs const& args) {
+    if (args.Key() == Windows::System::VirtualKey::Enter) {
+        args.Handled(true);
+        OnPredict(nullptr, nullptr);
+    }
+}
+
+void DebuggerPage::OnPredictResetScore(IInspectable const&, RoutedEventArgs const&) {
+    quiz_.resetScore();
+    PredictResult().IsOpen(false);
+    PredictScore().Text(ui::wide(quiz_.scoreText()));
+}
+
+void DebuggerPage::drawPredict(DebuggerViewModel const& vm) {
+    std::vector<std::string> names;
+    for (auto const& t : cpulab::viewmodel::predictionTargets(vm)) {
+        names.push_back(t.name);
+    }
+    if (names != quizTargets_) {
+        // Another CPU: offer its registers and flags, keeping the same name picked if it exists.
+        const int old = PredictTargetBox().SelectedIndex();
+        const std::string picked = old >= 0 && static_cast<std::size_t>(old) < quizTargets_.size()
+                                       ? quizTargets_[static_cast<std::size_t>(old)]
+                                       : std::string{};
+        quizTargets_ = names;
+        auto items = PredictTargetBox().Items();
+        items.Clear();
+        int select = names.empty() ? -1 : 0;
+        for (std::size_t i = 0; i < names.size(); ++i) {
+            items.Append(box_value(ui::wide(names[i])));
+            if (names[i] == picked) {
+                select = static_cast<int>(i);
+            }
+        }
+        PredictTargetBox().SelectedIndex(select);
+    }
+    if (vm.programBytes() != quizProgram_) {
+        // A new program was assembled or opened, so the score starts again.
+        quizProgram_ = vm.programBytes();
+        quiz_.resetScore();
+        PredictResult().IsOpen(false);
+    }
+    PredictScore().Text(ui::wide(quiz_.scoreText()));
+    PredictButton().IsEnabled(!vm.finished());
+}
+
 void DebuggerPage::showResult(ActionResult const& result, wchar_t const* failTitle) {
     if (result.ok) {
         MessageBar().IsOpen(false);
@@ -509,6 +593,7 @@ void DebuggerPage::refresh(ActionResult const* result) {
     drawStack(*vm);
     drawAnatomy(*vm);
     drawConsole();
+    drawPredict(*vm);
 
     const auto& output = vm->programOutput();
     OutputText().Text(output.empty() ? hstring{L"The program has not printed anything yet."}

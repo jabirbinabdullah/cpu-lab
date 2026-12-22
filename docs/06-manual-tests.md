@@ -119,12 +119,13 @@ real PC. Follow `docs/08-release.md`, part 4.
 ## 8. Version 1.1: Classroom essentials
 
 New tests for the features added in version 1.1 (see `docs/09-roadmap.md`). GitHub's UI
-Automation test turns presentation mode on and off on every build; it cannot judge how the
-screen looks, so a person still does these.
+Automation test turns presentation mode on and off and makes one prediction on every build; it
+cannot judge how the screen looks, so a person still does these.
 
 | ID | Checks | Scenario | Expected result | Result |
 |---|---|---|---|---|
 | M43 | F-CLS1 | **Presentation mode.** Open the Debugger with a program. Press **Presentation mode: off** at the bottom of the menu. Visit every page. Then press Ctrl+Shift+P. In **Settings**, pick each **Presentation text size** and turn the switch on and off. Try light and dark colours. Close and reopen CPU Lab. | The menu item reads "on" and every page, the menu included, becomes larger; secondary text and borders become darker (light) or brighter (dark), and the background is plain. Nothing is cut off; the page scrolls where needed. Ctrl+Shift+P turns it off from any page. Each size changes the page at once. After reopening, the last choice is kept. Pop-up menus keep their normal size. | |
+| M44 | F-CLS7 | **Predict, then step.** In x86 16-bit, assemble `mov al, 0FFh`, `add al, 1`, `int 20h`. Open the **Predict, then step** tab. Pick AX, type `00FF`, press **Step and check**. Pick CF, type `CY`, press Enter. Then type `hello` for AX, and `9` for CF. Press **Reset score**, then **Assemble** a changed program. Repeat once in ARM64 with a flag such as Z. | The first two guesses say "Right" and the program steps each time (Code, Registers and Flags update). The score reads "Score: 2 right out of 2." A mistyped guess shows a yellow message that says nothing was run, and IP does not move. Reset score and a new program both start the score again. A wrong guess shows a red message with both values. ARM flags take 1 or 0. | |
 
 ## 9. Results
 

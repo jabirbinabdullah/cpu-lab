@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
-# way a student would, through Windows UI Automation, turns presentation mode on and off, then
-# opens the About page and its licence.
+# way a student would, through Windows UI Automation, makes one prediction with "Predict, then
+# step", turns presentation mode on and off, then opens the About page and its licence.
 # It fails if the app closes by itself or the About page is missing something.
 # When the app crashes, it prints the Windows error report and, where the Windows debugger is
 # installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
@@ -268,6 +268,19 @@ if ($source.Current.Value -notmatch 'mov ax, 5') { throw "Copy to Source did not
 Write-Host '    OK: a program typed with A can be copied to Source.'
 
 Write-Host '    OK: F9 works with the Breakpoint button in the "more" menu.'
+
+Write-Host '==> Predict, then step'
+# F-CLS7: Source now holds "mov ax, 5" (x86-16). Guess AX, step, and read the score.
+Press $window 'Assemble'
+Assert-Running 'after assembling for the prediction'
+$tab = Find-Element $window 'Predict, then step' -type ([System.Windows.Automation.ControlType]::TabItem)
+$tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+$guess = Find-Element $window 'I expect'
+$guess.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('5')
+Press $window 'Step and check'
+Assert-Running 'after Step and check'
+$null = Find-Starting $window 'Score: 1 right out of 1' 5
+Write-Host '    OK: a right guess for AX is counted.'
 
 Write-Host '==> Presentation mode'
 # The menu item turns it on, the Debugger still works at the larger size, Ctrl+Shift+P turns it off.

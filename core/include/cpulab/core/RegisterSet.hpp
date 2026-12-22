@@ -42,4 +42,12 @@ struct RegisterSet {
 /// Decodes a flags register value into named flags for the given mode.
 [[nodiscard]] std::vector<Flag> decodeFlags(Mode mode, std::uint64_t flagsValue);
 
+/// DEBUG.COM's two words for an x86 flag, such as "NC" and "CY" for "CF".
+struct DebugFlagText {
+    std::string_view clear;
+    std::string_view set;
+};
+/// The DEBUG words for an x86 flag symbol; none for ARM flags and for TF, which DEBUG never shows.
+[[nodiscard]] std::optional<DebugFlagText> debugFlagText(std::string_view symbol);
+
 } // namespace cpulab

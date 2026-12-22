@@ -32,6 +32,12 @@ This is the modern version of DEBUG.COM.
    SIB, displacement, immediate on x86; fields on ARM), so you can see how it is coded.
 7. **Open** and **Save** load and keep your program as a `.asm` text file. **Reset** starts
    the CPU again.
+8. **Predict, then step** (a tab under the code) turns stepping into a quiz. Pick a register or
+   flag, type what it will be after the next instruction, and press **Step and check** (or
+   Enter). Register values are hex, as in DEBUG: `1F`, `0x1F` or `1Fh`. For a flag, type `1` or
+   `0`, or DEBUG's words such as `ZR` and `NZ`. CPU Lab steps once and says whether you were
+   right. A mistyped guess runs nothing. The score starts again when you assemble or open
+   another program, or when you press **Reset score**.
 
 Point at a flag to see its full name and what it means.
 

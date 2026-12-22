@@ -4,6 +4,7 @@
 #include "DebuggerPage.g.h"
 #include "cpulab/core/Types.hpp"
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
+#include "cpulab/viewmodel/Predict.hpp"
 
 #include <vector>
 
@@ -40,6 +41,10 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
                                 Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
     void OnConsoleKeyDown(IInspectable const&,
                           Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
+    void OnPredict(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void OnPredictKeyDown(IInspectable const&,
+                          Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
+    void OnPredictResetScore(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
 
   private:
     /// Redraws every panel from the view model. `result` is the outcome of the last action.
@@ -52,6 +57,8 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
     void drawStack(cpulab::viewmodel::DebuggerViewModel const& vm);
     void drawAnatomy(cpulab::viewmodel::DebuggerViewModel const& vm);
     void drawConsole();
+    /// Refills the register and flag list when the CPU or program changes, and shows the score.
+    void drawPredict(cpulab::viewmodel::DebuggerViewModel const& vm);
     void showMemoryAt(winrt::hstring const& text);
     void toggleSelectedBreakpoint();
     void announce(winrt::hstring const& text);
@@ -59,6 +66,9 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
     bool ready_ = false;                         ///< false while the page fills its own controls
     std::vector<cpulab::Address> codeAddresses_; ///< address of each row in CodeList
     cpulab::Address memoryStart_ = 0;
+    cpulab::viewmodel::PredictionQuiz quiz_; ///< F-CLS7 score for the current program
+    std::vector<std::uint8_t> quizProgram_;  ///< program the score belongs to
+    std::vector<std::string> quizTargets_;   ///< names in PredictTargetBox
 };
 
 } // namespace winrt::CpuLab::implementation

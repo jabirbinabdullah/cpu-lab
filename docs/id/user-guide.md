@@ -37,6 +37,13 @@ Halaman ini adalah versi modern dari DEBUG.COM. Petunjuk langkah demi langkah ad
    melihat cara instruksi itu dikodekan.
 7. **Open** dan **Save** memuat dan menyimpan program Anda sebagai file teks `.asm`. **Reset**
    memulai ulang CPU.
+8. **Predict, then step** (tab di bawah kode) menjadikan langkah demi langkah sebagai kuis.
+   Pilih register atau flag, ketik nilainya setelah instruksi berikutnya, lalu tekan **Step and
+   check** (atau Enter). Nilai register ditulis heksadesimal, seperti di DEBUG: `1F`, `0x1F`,
+   atau `1Fh`. Untuk flag, ketik `1` atau `0`, atau kata DEBUG seperti `ZR` dan `NZ`. CPU Lab
+   menjalankan satu langkah dan memberi tahu apakah tebakan Anda benar. Tebakan yang salah
+   ketik tidak menjalankan apa pun. Skor dimulai lagi saat Anda meng-assemble atau membuka
+   program lain, atau saat Anda menekan **Reset score**.
 
 Arahkan penunjuk mouse ke sebuah flag untuk melihat nama lengkap dan artinya.
 
