@@ -42,6 +42,12 @@ This is the modern version of DEBUG.COM.
    `0`, or DEBUG's words such as `ZR` and `NZ`. CPU Lab steps once and says whether you were
    right. A mistyped guess runs nothing. The score starts again when you assemble or open
    another program, or when you press **Reset score**.
+9. **Explain** (a tab under the code) says in plain words what the next instruction does. When
+   it reads or writes memory, it works out the address for you, for example
+   `BX (0200) + SI (0004) + 4 = 0208`, and shows the bytes held there. After each **Step** it
+   also says why each flag changed, with the numbers, for example "CF is 1 because the unsigned
+   sum 255 + 1 = 256 is more than 255". **Run**, **Back** and DEBUG commands are not one step,
+   so after them this part waits for the next **Step**.
 
 Point at a flag to see its full name and what it means.
 

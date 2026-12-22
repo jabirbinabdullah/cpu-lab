@@ -342,6 +342,7 @@ ActionResult DebuggerViewModel::applySession(const SessionData& data) {
         machine_->addBreakpoint(bp);
     }
     previous_.reset();
+    lastStep_.reset();
     changedMemory_.clear();
     return finish({true, std::string(text("session.opened"))});
 }

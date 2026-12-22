@@ -75,3 +75,8 @@ tekan **Step and check**. Ulangi dengan ZF (`ZR` atau `NZ`) dan OF (`OV` atau `N
 Jalankan program yang sama di kotak **Source** di bagian atas (tulis `0FFh`, `7Fh`, dan `81h`,
 karena kotak Source membaca angka sebagai desimal), lalu tekan **Assemble** dan **Step**. Arahkan
 penunjuk mouse ke setiap flag pada panel **Flags** untuk membaca nama lengkapnya.
+
+Setelah Anda menjawab pertanyaan, tekan **Reset**, buka tab **Explain** di bawah kode, lalu
+jalankan program sekali lagi langkah demi langkah. Setelah setiap langkah, tab ini menjelaskan
+mengapa setiap flag berubah, lengkap dengan angkanya (dalam bahasa Inggris). Bandingkan
+alasannya dengan jawaban Anda untuk pertanyaan 1 sampai 4.

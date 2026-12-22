@@ -77,14 +77,16 @@ TEST(ScreenText, UnknownKeyShowsTheKey) {
 TEST(ScreenText, KeysTheAppUsesExist) {
     // The Windows app cannot be built here, so the keys it asks for are listed in this test.
     for (const auto* key :
-         {"presentation.title",   "presentation.on",       "presentation.off",
-          "presentation.tooltip", "presentation.size",     "presentation.help",
-          "predict.tab",          "predict.help",          "predict.target",
-          "predict.guess",        "predict.guessHint",     "predict.button",
-          "predict.resetScore",   "session.save",          "session.saveTooltip",
-          "session.export",       "session.exportTooltip", "session.fileType",
-          "session.textType",     "session.saved",         "session.exported",
-          "session.saveFailed",   "session.exportFailed",  "session.openFailed"}) {
+         {"presentation.title",    "presentation.on",       "presentation.off",
+          "presentation.tooltip",  "presentation.size",     "presentation.help",
+          "predict.tab",           "predict.help",          "predict.target",
+          "predict.guess",         "predict.guessHint",     "predict.button",
+          "predict.resetScore",    "session.save",          "session.saveTooltip",
+          "session.export",        "session.exportTooltip", "session.fileType",
+          "session.textType",      "session.saved",         "session.exported",
+          "session.saveFailed",    "session.exportFailed",  "session.openFailed",
+          "explain.tab",           "explain.noNext",        "explain.heading.address",
+          "explain.heading.flags", "explain.noLast"}) {
         EXPECT_NE(text(key), key) << key;
     }
 }

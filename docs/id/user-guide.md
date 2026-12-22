@@ -49,6 +49,13 @@ Halaman ini adalah versi modern dari DEBUG.COM. Petunjuk langkah demi langkah ad
    menjalankan satu langkah dan memberi tahu apakah tebakan Anda benar. Tebakan yang salah
    ketik tidak menjalankan apa pun. Skor dimulai lagi saat Anda meng-assemble atau membuka
    program lain, atau saat Anda menekan **Reset score**.
+9. **Explain** (tab di bawah kode) menjelaskan dengan kata-kata sederhana apa yang dilakukan
+   instruksi berikutnya. Jika instruksi itu membaca atau menulis memori, tab ini menghitung
+   alamatnya untuk Anda, misalnya `BX (0200) + SI (0004) + 4 = 0208`, dan menampilkan byte yang
+   ada di sana. Setelah setiap **Step**, tab ini juga menjelaskan mengapa setiap flag berubah,
+   lengkap dengan angkanya, misalnya mengapa CF menjadi 1 karena 255 + 1 = 256 lebih dari 255.
+   Kalimat penjelasannya masih dalam bahasa Inggris. **Run**, **Back**, dan perintah DEBUG
+   tidak dihitung sebagai satu langkah, jadi setelahnya bagian ini menunggu **Step** berikutnya.
 
 Arahkan penunjuk mouse ke sebuah flag untuk melihat nama lengkap dan artinya.
 

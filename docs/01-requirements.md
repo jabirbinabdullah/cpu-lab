@@ -94,7 +94,7 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 | F-CMP | CISC vs RISC side by side: the same small program in x86 and ARM, showing variable-length vs fixed-length instructions and instruction counts | Should |
 | F-HIST | Step back: undo the last steps to see what changed (state history) | Should |
 | F-STACK | Stack panel: shows pushes and pops and the stack pointer moving | Must |
-| F-EXPL | Short plain-language explanation of the current instruction (what it does to registers and flags) | Should |
+| F-EXPL | Short plain-language explanation of the current instruction (what it does to registers and flags). Since 1.1: an **Explain** tab on the Debugger page says in plain words what the next instruction does, works out any memory address it uses step by step (registers, offset, and in 16-bit mode the segment) with the bytes held there, and after a single Step says why each flag changed, with the numbers (for example why carry or overflow was set); it covers x86 and ARM | Should |
 
 ### File inspection
 

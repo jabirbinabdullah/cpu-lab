@@ -172,6 +172,13 @@
                     <ListView x:Name="StackList" ItemContainerStyle="{StaticResource CompactItem}" SelectionMode="None" Padding="8"
                               AutomationProperties.Name="Stack" />
                 </TabViewItem>
+                <!-- F-EXPL: the text comes from the screen-text table (viewmodel/Text). -->
+                <TabViewItem x:Name="ExplainTab" IsClosable="False">
+                    <ScrollViewer Padding="8">
+                        <StackPanel x:Name="ExplainPanel" Spacing="6"
+                                    AutomationProperties.Name="Explanation of the next instruction" />
+                    </ScrollViewer>
+                </TabViewItem>
                 <TabViewItem Header="Instruction encoding" IsClosable="False">
                     <ListView x:Name="AnatomyList" ItemContainerStyle="{StaticResource CompactItem}" SelectionMode="None" Padding="8"
                               AutomationProperties.Name="How the next instruction is encoded" />

@@ -12,6 +12,7 @@
 #include "cpulab/inspect/Formats.hpp"
 #include "cpulab/inspect/Strings.hpp"
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
+#include "cpulab/viewmodel/Explain.hpp"
 #include "cpulab/viewmodel/InsideCpuViewModel.hpp"
 #include "cpulab/viewmodel/InspectorViewModel.hpp"
 #include "cpulab/viewmodel/Predict.hpp"
@@ -198,6 +199,38 @@ std::vector<std::uint8_t> savedSession(Mode mode) {
     return out;
 }
 
+// F-EXPL: the explanation reads the disassembler's text and any program's bytes, so odd operand
+// text and random machine code must never crash it.
+void fuzzExplain(Input data) {
+    const Mode mode = pickMode(data);
+    std::string_view text = asText(data);
+    for (int i = 0; i < 32 && !text.empty(); ++i) {
+        const auto end = text.find('\n');
+        const auto line = text.substr(0, end);
+        const auto space = line.find(' ');
+        const auto mnemonic = line.substr(0, space);
+        const auto operands = space == std::string_view::npos ? ""sv : line.substr(space + 1);
+        (void)viewmodel::describeInstruction(mode, mnemonic, operands);
+        (void)viewmodel::memoryOperands(mode, operands);
+        text = end == std::string_view::npos ? std::string_view{} : text.substr(end + 1);
+    }
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    if (!d.loadBinary(data.first(std::min<std::size_t>(data.size(), 4096))).ok) {
+        return;
+    }
+    for (int i = 0; i < 8; ++i) {
+        (void)d.explanation();
+        if (!d.step().ok) {
+            break;
+        }
+    }
+    (void)d.explanation();
+}
+
 void fuzzParsers(Input data) {
     const std::string_view text = asText(data);
     (void)parseHex(text);
@@ -257,6 +290,13 @@ const std::vector<Target>& allTargets() {
              return std::vector{savedSession(Mode::X86_16), savedSession(Mode::Thumb),
                                 withMode(5, "cpulab-session 1\ncpu ARM64\n| x\nprogram 00\n"
                                             "register X0 FFFFFFFFFFFFFFFFFF\nmemory 0 00\n")};
+         }},
+        {"explain", fuzzExplain,
+         [] {
+             return std::vector{
+                 withMode(0, "mov word ptr es:[bx + si - 4], ax\nrep stosb\nje 0x10a\nadd al, 1"),
+                 withMode(5, "ldr x0, [x1], #8\nstr w2, [sp, #-0x10]!\nb.eq #0x10\nsubs x0, x1"),
+                 std::vector<std::uint8_t>{0, 0xB0, 0xFF, 0x04, 0x01, 0x89, 0x40, 0x04}};
          }},
         {"parsers", fuzzParsers,
          [] {

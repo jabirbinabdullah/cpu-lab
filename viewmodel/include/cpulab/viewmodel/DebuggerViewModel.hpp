@@ -10,6 +10,7 @@
 #include "cpulab/core/Expected.hpp"
 #include "cpulab/core/Machine.hpp"
 #include "cpulab/core/Types.hpp"
+#include "cpulab/viewmodel/Explain.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -148,6 +149,10 @@ class DebuggerViewModel {
     /// What the screen shows (registers, flags, code, memory from `memoryStart`, stack, output)
     /// as plain text for a lab report (F-CLS3).
     [[nodiscard]] std::string exportText(Address memoryStart) const;
+    /// Plain words for the next instruction, the memory it uses, and why the last single step
+    /// left each flag as it is (F-EXPL). After Run, Back or a console command there is no
+    /// last step to explain until the next Step.
+    [[nodiscard]] Explanation explanation() const;
 
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }
     [[nodiscard]] std::uint64_t instructionsRun() const noexcept { return instructions_; }
@@ -171,6 +176,12 @@ class DebuggerViewModel {
     std::vector<Address> savedBreakpoints_;
     std::optional<RegisterSet> previous_;
     std::set<Address> changedMemory_;
+    struct LastStep {
+        Address pc = 0;
+        RegisterSet before;
+        std::vector<MemoryChange> memory;
+    };
+    std::optional<LastStep> lastStep_; ///< the last single Step, for the flag reasons
     [[nodiscard]] bool nothingToRun() const;
 
     std::string output_;

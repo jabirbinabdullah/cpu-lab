@@ -216,6 +216,7 @@ ActionResult DebuggerViewModel::rebuild() {
     }
     console_ = std::make_unique<DebugConsole>(*machine_);
     previous_.reset();
+    lastStep_.reset();
     changedMemory_.clear();
     output_.clear();
     instructions_ = 0;
@@ -280,6 +281,7 @@ ActionResult DebuggerViewModel::reset() {
 
 void DebuggerViewModel::beforeAction() {
     previous_ = machine_->registers();
+    lastStep_.reset();
     changedMemory_.clear();
 }
 
@@ -334,6 +336,9 @@ ActionResult DebuggerViewModel::step() {
         return finish({false, record.error()});
     }
     instructions_ += record->instructions;
+    if (record->instructions == 1 && previous_) {
+        lastStep_ = LastStep{record->startPc, *previous_, record->memory};
+    }
     afterAction(true);
     if (outputDropped_) {
         return finish({true, outputFullMessage()});

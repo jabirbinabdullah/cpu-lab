@@ -57,6 +57,7 @@ void DebuggerPage::InitializeComponent() {
     {
         using cpulab::viewmodel::text;
         PredictTab().Header(box_value(ui::wide(text("predict.tab"))));
+        ExplainTab().Header(box_value(ui::wide(text("explain.tab"))));
         PredictHelp().Text(ui::wide(text("predict.help")));
         PredictTargetBox().Header(box_value(ui::wide(text("predict.target"))));
         PredictGuessBox().Header(box_value(ui::wide(text("predict.guess"))));
@@ -685,6 +686,7 @@ void DebuggerPage::refresh(ActionResult const* result) {
     drawMemory(*vm);
     drawStack(*vm);
     drawAnatomy(*vm);
+    drawExplain(*vm);
     drawConsole();
     drawPredict(*vm);
 
@@ -828,6 +830,39 @@ void DebuggerPage::drawAnatomy(DebuggerViewModel const& vm) {
     }
     if (items.Size() == 0) {
         items.Append(ui::text("There is no instruction to explain here.", L"LabelText"));
+    }
+}
+
+void DebuggerPage::drawExplain(DebuggerViewModel const& vm) {
+    using cpulab::viewmodel::text;
+    auto children = ExplainPanel().Children();
+    children.Clear();
+    auto heading = [&](std::string_view value) {
+        auto block = ui::text(value, L"StrongText");
+        block.Margin(Microsoft::UI::Xaml::ThicknessHelper::FromLengths(0, 10, 0, 0));
+        children.Append(block);
+    };
+    const auto e = vm.explanation();
+    if (e.next.empty()) {
+        children.Append(ui::text(text("explain.noNext"), L"LabelText"));
+    } else {
+        children.Append(ui::text(e.next, L"StrongText"));
+        children.Append(ui::text(e.what, L"WrapText"));
+    }
+    if (!e.address.empty()) {
+        heading(text("explain.heading.address"));
+        for (auto const& line : e.address) {
+            children.Append(ui::text(line, L"WrapText"));
+        }
+    }
+    heading(text("explain.heading.flags"));
+    if (e.last.empty()) {
+        children.Append(ui::text(text("explain.noLast"), L"LabelText"));
+    } else {
+        children.Append(ui::text(e.last, L"LabelText"));
+        for (auto const& line : e.flags) {
+            children.Append(ui::text(line, L"WrapText"));
+        }
     }
 }
 

@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Starts CpuLab.exe and presses the Debugger's buttons (Step, Back, Run, Reset) for every CPU, the
 # way a student would, through Windows UI Automation, makes one prediction with "Predict, then
-# step", turns presentation mode on and off, then opens the About page and its licence.
+# step", reads the Explain tab, turns presentation mode on and off, then opens the About page
+# and its licence.
 # It fails if the app closes by itself or the About page is missing something.
 # When the app crashes, it prints the Windows error report and, where the Windows debugger is
 # installed, the call stack from the crash dump, so the cause can be found without a Windows PC.
@@ -281,6 +282,15 @@ Press $window 'Step and check'
 Assert-Running 'after Step and check'
 $null = Find-Starting $window 'Score: 1 right out of 1' 5
 Write-Host '    OK: a right guess for AX is counted.'
+
+Write-Host '==> Explain'
+# F-EXPL: the step above ran "mov ax, 5", so the Explain tab names it and says no flag changed.
+$tab = Find-Element $window 'Explain' -type ([System.Windows.Automation.ControlType]::TabItem)
+$tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+Assert-Running 'after opening the Explain tab'
+$null = Find-Starting $window 'Last step: mov ax, 5' 5
+$null = Find-Starting $window 'The last step did not change any flags.' 5
+Write-Host '    OK: the Explain tab explains the last step.'
 
 Write-Host '==> Presentation mode'
 # The menu item turns it on, the Debugger still works at the larger size, Ctrl+Shift+P turns it off.

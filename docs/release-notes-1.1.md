@@ -8,7 +8,8 @@ students need for lab reports (`docs/09-roadmap.md`).
 
 *Ringkasan: CPU Lab 1.1 menambahkan fitur untuk kelas: mode presentasi untuk proyektor, tebak
 lalu jalankan satu langkah (Predict, then step), simpan dan buka sesi, ekspor layar sebagai
-teks, dan fitur lain yang menyusul.*
+teks, serta tab Explain yang menjelaskan instruksi berikutnya, alamat memori yang dipakainya,
+dan alasan setiap flag berubah.*
 
 ## What is new in 1.1
 
@@ -24,10 +25,17 @@ teks, dan fitur lain yang menyusul.*
   file is refused and nothing on screen changes. The file is plain text.
 - **Export as text (F-CLS3):** **Export as text** in the same menu writes the registers, flags,
   code, memory, stack and program output to a `.txt` file for a lab report.
+- **Explain the current instruction (F-EXPL):** a new **Explain** tab on the Debugger page says
+  in plain words what the next instruction does, works out any memory address it uses (for
+  example `BX (0200) + SI (0004) + 4 = 0208`, plus the segment in 16-bit mode) and shows the
+  bytes there. After each Step it says why each flag changed, with the numbers, such as why
+  carry or overflow was set. It covers x86 and ARM.
 
 ## Known limits
 
 - A session does not keep the Back history, the program's output or the DEBUG console's
   history. After opening a session, Back starts from that point.
+- The Explain tab is in English only for now. Its notes cover the common teaching
+  instructions; for a rarer one it says it has no note yet and suggests stepping it.
 - The sandbox runs x86 up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512 are shown and
   explained but not run.

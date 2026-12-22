@@ -60,6 +60,7 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
     void drawMemory(cpulab::viewmodel::DebuggerViewModel const& vm);
     void drawStack(cpulab::viewmodel::DebuggerViewModel const& vm);
     void drawAnatomy(cpulab::viewmodel::DebuggerViewModel const& vm);
+    void drawExplain(cpulab::viewmodel::DebuggerViewModel const& vm);
     void drawConsole();
     /// Refills the register and flag list when the CPU or program changes, and shows the score.
     void drawPredict(cpulab::viewmodel::DebuggerViewModel const& vm);
