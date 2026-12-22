@@ -19,8 +19,6 @@ Add-Type -Namespace CpuLabTest -Name User32 -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
 '@
 
 $A = [System.Windows.Automation.AutomationElement]
@@ -196,18 +194,6 @@ function Find-Starting($parent, [string]$start, [int]$seconds = 15) {
     throw "No text starting with '$start' on the screen."
 }
 
-# Clicks the middle of an element with the mouse, as a student would. Some menu items act only
-# on a real click, not on UI Automation's Invoke or Select.
-function Click-Element($element) {
-    [void][CpuLabTest.User32]::SetForegroundWindow($process.MainWindowHandle)
-    Start-Sleep -Milliseconds 300
-    $box = $element.Current.BoundingRectangle
-    [void][CpuLabTest.User32]::SetCursorPos([int]($box.X + $box.Width / 2), [int]($box.Y + $box.Height / 2))
-    Start-Sleep -Milliseconds 200
-    [CpuLabTest.User32]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero) # left button down
-    [CpuLabTest.User32]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero) # left button up
-}
-
 # A narrow window moves buttons into the toolbar's "more" menu. Their shortcuts must still work.
 function Send-Shortcut([string]$keys) {
     [void][CpuLabTest.User32]::SetForegroundWindow($process.MainWindowHandle)
@@ -307,25 +293,19 @@ $null = Find-Starting $window 'The last step did not change any flags.' 5
 Write-Host '    OK: the Explain tab explains the last step.'
 
 Write-Host '==> Presentation mode'
-# The menu item turns it on, the Debugger still works at the larger size, Ctrl+Shift+P turns it off.
-$present = Find-Starting $window 'Presentation mode: off'
-Click-Element $present
+# Ctrl+Shift+P turns it on, the Debugger still steps at the larger size (F10, because the larger
+# toolbar moves buttons into its "more" menu), and Ctrl+Shift+P turns it off. UI Automation
+# cannot press the menu item itself (neither Invoke, Select nor a mouse click toggled it on
+# GitHub's runner), so a person checks the menu item in manual test M43.
+$null = Find-Starting $window 'Presentation mode: off'
+Send-Shortcut '^+p'
 Assert-Running 'after turning presentation mode on'
-try {
-    $null = Find-Starting $window 'Presentation mode: on' 8
-} catch {
-    # Show what the menu item looks like to UI Automation, then try the shortcut, so the rest of
-    # the test still runs. A person checks the menu item in manual test M43.
-    $window.FindAll($Scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
-        Where-Object { $_.Current.Name -like 'Presentation*' } |
-        ForEach-Object { Write-Host "    seen: '$($_.Current.Name)' ($($_.Current.ControlType.ProgrammaticName)) at $($_.Current.BoundingRectangle)" }
-    Write-Host '::warning::The test could not press the Presentation mode menu item; it uses Ctrl+Shift+P instead.'
-    Send-Shortcut '^+p'
-    $null = Find-Starting $window 'Presentation mode: on' 5
-}
-Press $window 'Reset'
-Press $window 'Step'
-Assert-Running 'after pressing Step in presentation mode'
+$null = Find-Starting $window 'Presentation mode: on' 5
+Send-Shortcut '^+{F5}'
+$null = Find-Starting $window 'Instructions run: 0' 5
+Send-Shortcut '{F10}'
+Assert-Running 'after stepping in presentation mode'
+$null = Find-Starting $window 'Instructions run: 1' 5
 Send-Shortcut '^+p'
 $null = Find-Starting $window 'Presentation mode: off' 5
 Assert-Running 'after turning presentation mode off with Ctrl+Shift+P'
@@ -337,7 +317,7 @@ try {
 }
 $null = Find-Element $window 'Presentation text size'
 Assert-Running 'after opening Settings'
-Write-Host '    OK: presentation mode turns on from the menu and off with Ctrl+Shift+P.'
+Write-Host '    OK: Ctrl+Shift+P turns presentation mode on and off, and Step works at the larger size.'
 
 Write-Host '==> About page'
 $about = Find-Element $window 'About'
