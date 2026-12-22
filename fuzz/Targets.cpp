@@ -167,6 +167,37 @@ void fuzzPredict(Input data) {
     (void)viewmodel::fill(asText(data), {"a", "b"});
 }
 
+// F-CLS2/F-CLS3: a session file can come from anyone, so opening a damaged one must be safe.
+void fuzzSession(Input data) {
+    const Mode mode = pickMode(data);
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return;
+    }
+    auto& d = *vm.value();
+    (void)d.openSession(asText(data));
+    (void)d.step();
+    (void)d.saveSession();
+    (void)d.exportText(viewmodel::DebuggerViewModel::programStart(d.mode()));
+}
+
+std::vector<std::uint8_t> savedSession(Mode mode) {
+    auto vm = viewmodel::DebuggerViewModel::create(mode);
+    if (!vm.ok()) {
+        return {};
+    }
+    auto& d = *vm.value();
+    (void)d.loadSource(viewmodel::DebuggerViewModel::sampleProgram(mode));
+    (void)d.step();
+    (void)d.console(isX86(mode) ? "E 300 41 42" : "E 100100 41 42");
+    const auto text = d.saveSession();
+    std::vector<std::uint8_t> out{static_cast<std::uint8_t>(mode)};
+    if (text.ok()) {
+        out.insert(out.end(), text->begin(), text->end());
+    }
+    return out;
+}
+
 void fuzzParsers(Input data) {
     const std::string_view text = asText(data);
     (void)parseHex(text);
@@ -220,6 +251,12 @@ const std::vector<Target>& allTargets() {
          [] {
              return std::vector{withMode(0, "AX=0\nDX=0x200\nZF=zr\ncf=CY\nIP=1fh\n=5\nQQ=1"),
                                 withMode(5, "X0=FFFFFFFFFFFFFFFF\nZ=1\nx8=40\n{1}{2}{99}{")};
+         }},
+        {"session", fuzzSession,
+         [] {
+             return std::vector{savedSession(Mode::X86_16), savedSession(Mode::Thumb),
+                                withMode(5, "cpulab-session 1\ncpu ARM64\n| x\nprogram 00\n"
+                                            "register X0 FFFFFFFFFFFFFFFFFF\nmemory 0 00\n")};
          }},
         {"parsers", fuzzParsers,
          [] {

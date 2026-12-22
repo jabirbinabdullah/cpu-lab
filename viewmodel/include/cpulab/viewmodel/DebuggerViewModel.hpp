@@ -139,6 +139,16 @@ class DebuggerViewModel {
     [[nodiscard]] std::string consoleHint() const;
     /// What an empty Source box says. Its lines are short, since the box does not wrap.
     [[nodiscard]] static std::string sourceHint();
+    /// The whole session as readable text (F-CLS2): CPU, source, program bytes, registers,
+    /// breakpoints and every byte of memory that differs from a freshly loaded program.
+    /// Undo history and printed output are not kept.
+    [[nodiscard]] Expected<std::string> saveSession() const;
+    /// Opens a saved session, switching the CPU if needed. A damaged file changes nothing.
+    ActionResult openSession(std::string_view text);
+    /// What the screen shows (registers, flags, code, memory from `memoryStart`, stack, output)
+    /// as plain text for a lab report (F-CLS3).
+    [[nodiscard]] std::string exportText(Address memoryStart) const;
+
     [[nodiscard]] const std::string& programOutput() const noexcept { return output_; }
     [[nodiscard]] std::uint64_t instructionsRun() const noexcept { return instructions_; }
     [[nodiscard]] const std::string& status() const noexcept { return status_; }
@@ -149,6 +159,8 @@ class DebuggerViewModel {
     void beforeAction();
     void afterAction(bool fromStepRecord);
     ActionResult finish(ActionResult result);
+    struct SessionData;
+    ActionResult applySession(const SessionData& data);
 
     Mode mode_;
     std::unique_ptr<Machine> machine_;

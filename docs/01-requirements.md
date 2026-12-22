@@ -123,8 +123,8 @@ is offered as an optional **classic view**, so lecture slides that use it still 
 | ID | Feature | Priority |
 |---|---|---|
 | F-CLS1 | Presentation mode: larger text and high contrast for the projector. Since 1.1: one switch (menu item, Settings, or Ctrl+Shift+P) enlarges every page to 125, 150, 175 or 200 percent and strengthens text and border colours | Must |
-| F-CLS2 | Save and open a session (code, memory, registers, breakpoints) as one file to share with students | Must |
-| F-CLS3 | Export what is on screen (registers, memory, disassembly) as text for lab reports | Must |
+| F-CLS2 | Save and open a session (code, memory, registers, breakpoints) as one file to share with students. Since 1.1: **Save session** in the Debugger's **...** menu writes a `.cpulab` text file with the CPU, source, machine code, registers, breakpoints and changed memory; **Open** reads it back on any PC and refuses a damaged file without changing anything | Must |
+| F-CLS3 | Export what is on screen (registers, memory, disassembly) as text for lab reports. Since 1.1: **Export as text** in the Debugger's **...** menu writes the registers, flags, code around the next instruction, the memory rows on screen, the stack and the program's output to a `.txt` file | Must |
 | F-CLS4 | User interface in English and Bahasa Indonesia | Should |
 | F-CLS5 | Built-in sample programs (hello world, loops, string copy, stack and calls) for each CPU | Should |
 | F-CLS6 | Guided lab mode: step-by-step exercises with checks | Could |

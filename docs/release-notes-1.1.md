@@ -7,7 +7,8 @@ CPU Lab 1.1, "Classroom essentials", adds what a lecturer needs in front of a cl
 students need for lab reports (`docs/09-roadmap.md`).
 
 *Ringkasan: CPU Lab 1.1 menambahkan fitur untuk kelas: mode presentasi untuk proyektor, tebak
-lalu jalankan satu langkah (Predict, then step), dan fitur lain yang menyusul.*
+lalu jalankan satu langkah (Predict, then step), simpan dan buka sesi, ekspor layar sebagai
+teks, dan fitur lain yang menyusul.*
 
 ## What is new in 1.1
 
@@ -17,8 +18,16 @@ lalu jalankan satu langkah (Predict, then step), dan fitur lain yang menyusul.*
 - **Predict, then step (F-CLS7):** a new tab on the Debugger page. The student picks a register
   or flag, types what it will be after the next instruction, and presses **Step and check**.
   CPU Lab steps once, says whether the guess was right, and keeps a score for the program.
+- **Save and open a session (F-CLS2):** **Save session** in the Debugger's **...** menu keeps
+  the CPU, source, machine code, registers, breakpoints and changed memory in one `.cpulab`
+  file. **Open** reads it on any PC, so a lecturer can hand out a prepared exercise. A damaged
+  file is refused and nothing on screen changes. The file is plain text.
+- **Export as text (F-CLS3):** **Export as text** in the same menu writes the registers, flags,
+  code, memory, stack and program output to a `.txt` file for a lab report.
 
 ## Known limits
 
+- A session does not keep the Back history, the program's output or the DEBUG console's
+  history. After opening a session, Back starts from that point.
 - The sandbox runs x86 up to SSE4.2, AES-NI, POPCNT and BMI1. AVX, AVX2 and AVX-512 are shown and
   explained but not run.

@@ -31,7 +31,11 @@ This is the modern version of DEBUG.COM.
 6. **Instruction encoding** splits the next instruction into its parts (prefix, opcode, ModRM,
    SIB, displacement, immediate on x86; fields on ARM), so you can see how it is coded.
 7. **Open** and **Save** load and keep your program as a `.asm` text file. **Reset** starts
-   the CPU again.
+   the CPU again. The **...** menu has two more buttons. **Save session** keeps everything as a
+   `.cpulab` file: the CPU, your program, registers, breakpoints and changed memory. Open it
+   with **Open** on any PC to carry on from the same point, for example to share a prepared
+   exercise with students. **Export as text** writes what is on screen (registers, flags, code,
+   memory and stack) to a `.txt` file that you can paste into a lab report.
 8. **Predict, then step** (a tab under the code) turns stepping into a quiz. Pick a register or
    flag, type what it will be after the next instruction, and press **Step and check** (or
    Enter). Register values are hex, as in DEBUG: `1F`, `0x1F` or `1Fh`. For a flag, type `1` or

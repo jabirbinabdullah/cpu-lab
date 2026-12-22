@@ -61,9 +61,18 @@
                               ToolTipService.ToolTip="Set or clear a breakpoint on the selected line (F9)" />
                 <AppBarSeparator />
                 <AppBarButton x:Name="OpenButton" Icon="OpenFile" Label="Open" Click="OnOpen" KeyboardAcceleratorTextOverride="Ctrl+O"
-                              ToolTipService.ToolTip="Open a source file (.asm) or a .COM program (Ctrl+O)" />
+                              ToolTipService.ToolTip="Open a source file (.asm), a .COM program or a saved session (Ctrl+O)" />
                 <AppBarButton x:Name="SaveButton" Icon="Save" Label="Save" Click="OnSave" KeyboardAcceleratorTextOverride="Ctrl+S"
                               ToolTipService.ToolTip="Save the source (Ctrl+S)" />
+                <!-- F-CLS2, F-CLS3: labels come from the screen-text table (viewmodel/Text). -->
+                <CommandBar.SecondaryCommands>
+                    <AppBarButton x:Name="SaveSessionButton" Click="OnSaveSession">
+                        <AppBarButton.Icon><FontIcon Glyph="&#xE78C;" /></AppBarButton.Icon>
+                    </AppBarButton>
+                    <AppBarButton x:Name="ExportTextButton" Click="OnExportText">
+                        <AppBarButton.Icon><FontIcon Glyph="&#xE8A5;" /></AppBarButton.Icon>
+                    </AppBarButton>
+                </CommandBar.SecondaryCommands>
             </CommandBar>
         </Grid>
 

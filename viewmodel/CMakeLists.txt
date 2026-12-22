@@ -9,6 +9,7 @@ add_library(cpulab_viewmodel
   src/InsideCpuViewModel.cpp
   src/Predict.cpp
   src/Presentation.cpp
+  src/Session.cpp
   src/Text.cpp
 )
 add_library(cpulab::viewmodel ALIAS cpulab_viewmodel)

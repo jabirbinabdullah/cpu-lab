@@ -63,6 +63,12 @@ void DebuggerPage::InitializeComponent() {
         PredictGuessBox().PlaceholderText(ui::wide(text("predict.guessHint")));
         PredictButton().Content(box_value(ui::wide(text("predict.button"))));
         PredictResetButton().Content(box_value(ui::wide(text("predict.resetScore"))));
+        SaveSessionButton().Label(ui::wide(text("session.save")));
+        ToolTipService::SetToolTip(SaveSessionButton(),
+                                   box_value(ui::wide(text("session.saveTooltip"))));
+        ExportTextButton().Label(ui::wide(text("session.export")));
+        ToolTipService::SetToolTip(ExportTextButton(),
+                                   box_value(ui::wide(text("session.exportTooltip"))));
     }
 
     auto& state = AppState::instance();
@@ -342,11 +348,13 @@ void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
     }
     std::optional<std::filesystem::path> path;
     try {
-        path = ui::pickOpenFile(state.window,
-                                {{L"Source or .COM program", L"*.asm;*.s;*.txt;*.com;*.bin"},
-                                 {L"Assembly source", L"*.asm;*.s;*.txt"},
-                                 {L".COM program or raw machine code", L"*.com;*.bin"},
-                                 {L"All files", L"*.*"}});
+        path = ui::pickOpenFile(
+            state.window,
+            {{L"Source, .COM program or session", L"*.asm;*.s;*.txt;*.com;*.bin;*.cpulab"},
+             {L"Assembly source", L"*.asm;*.s;*.txt"},
+             {std::wstring{ui::wide(cpulab::viewmodel::text("session.fileType"))}, L"*.cpulab"},
+             {L".COM program or raw machine code", L"*.com;*.bin"},
+             {L"All files", L"*.*"}});
     } catch (hresult_error const& error) {
         showResult({false, ui::narrow(error.message())}, L"The Open window could not be shown");
         return;
@@ -363,6 +371,27 @@ void DebuggerPage::OnOpen(IInspectable const&, RoutedEventArgs const&) {
 
     const auto name = ui::narrow(hstring{path->filename().wstring()});
     const auto ext = lowerExtension(*path);
+    if (ext == L".cpulab") {
+        // F-CLS2: a whole session, which may be for another CPU.
+        const std::string text(bytes->begin(), bytes->end());
+        const ActionResult opened = vm->openSession(text);
+        if (!opened.ok) {
+            showResult(opened, ui::wide(cpulab::viewmodel::text("session.openFailed")).c_str());
+            return;
+        }
+        ready_ = false;
+        ModeBox().SelectedIndex(indexOf(vm->mode()));
+        ready_ = true;
+        state.setStartMode(vm->mode());
+        state.debuggerFile.clear(); // Save writes the source, so it must not overwrite the session
+        SourceBox().Text(ui::wide(vm->source()));
+        SourceTitle().Text(L"Source");
+        memoryStart_ = DebuggerViewModel::programStart(vm->mode());
+        const ActionResult result{true, "Opened " + name + ". " + opened.message};
+        showResult(result, L"");
+        refresh(&result);
+        return;
+    }
     ActionResult result;
     if (ext == L".com" || ext == L".bin") {
         // A .COM file is 8086 machine code, so it always runs in x86-16.
@@ -424,6 +453,70 @@ void DebuggerPage::OnSave(IInspectable const&, RoutedEventArgs const&) {
                               "Saved " + ui::narrow(hstring{path->filename().wstring()}) + "."};
     showResult(result, L"");
     announce(ui::wide(result.message));
+}
+
+std::optional<std::wstring> DebuggerPage::saveText(std::string const& text,
+                                                   wchar_t const* defaultName,
+                                                   std::wstring const& typeName,
+                                                   wchar_t const* extension,
+                                                   wchar_t const* failTitle) {
+    auto& state = AppState::instance();
+    std::optional<std::filesystem::path> path;
+    try {
+        path = ui::pickSaveFile(state.window, {{typeName, std::wstring(L"*.") + extension}},
+                                extension, defaultName);
+    } catch (hresult_error const& error) {
+        showResult({false, ui::narrow(error.message())}, L"The Save window could not be shown");
+        return std::nullopt;
+    }
+    if (!path) {
+        return std::nullopt;
+    }
+    std::string error;
+    if (!ui::writeFile(*path, cpulab::viewmodel::windowsNewlines(text), error)) {
+        showResult({false, error}, failTitle);
+        return std::nullopt;
+    }
+    return path->filename().wstring();
+}
+
+void DebuggerPage::OnSaveSession(IInspectable const&, RoutedEventArgs const&) {
+    using cpulab::viewmodel::text;
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const auto failTitle = ui::wide(text("session.saveFailed"));
+    const auto session = vm->saveSession();
+    if (!session) {
+        showResult({false, session.error()}, failTitle.c_str());
+        return;
+    }
+    if (const auto name =
+            saveText(*session, L"session.cpulab", std::wstring{ui::wide(text("session.fileType"))},
+                     L"cpulab", failTitle.c_str())) {
+        const ActionResult result{
+            true, cpulab::viewmodel::fill(text("session.saved"), {ui::narrow(hstring{*name})})};
+        showResult(result, L"");
+        announce(ui::wide(result.message));
+    }
+}
+
+void DebuggerPage::OnExportText(IInspectable const&, RoutedEventArgs const&) {
+    using cpulab::viewmodel::text;
+    auto* vm = AppState::instance().debugger();
+    if (vm == nullptr) {
+        return;
+    }
+    const auto failTitle = ui::wide(text("session.exportFailed"));
+    if (const auto name =
+            saveText(vm->exportText(memoryStart_), L"debugger.txt",
+                     std::wstring{ui::wide(text("session.textType"))}, L"txt", failTitle.c_str())) {
+        const ActionResult result{
+            true, cpulab::viewmodel::fill(text("session.exported"), {ui::narrow(hstring{*name})})};
+        showResult(result, L"");
+        announce(ui::wide(result.message));
+    }
 }
 
 void DebuggerPage::OnMemoryGo(IInspectable const&, RoutedEventArgs const&) {

@@ -6,6 +6,8 @@
 #include "cpulab/viewmodel/DebuggerViewModel.hpp"
 #include "cpulab/viewmodel/Predict.hpp"
 
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace winrt::CpuLab::implementation {
@@ -31,6 +33,8 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
                                    Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnOpen(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnSave(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void OnSaveSession(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    void OnExportText(IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
     void OnShortcut(Microsoft::UI::Xaml::Input::KeyboardAccelerator const& sender,
                     Microsoft::UI::Xaml::Input::KeyboardAcceleratorInvokedEventArgs const& args);
     void OnPreviewKey(IInspectable const&,
@@ -62,6 +66,11 @@ struct DebuggerPage : DebuggerPageT<DebuggerPage> {
     void showMemoryAt(winrt::hstring const& text);
     void toggleSelectedBreakpoint();
     void announce(winrt::hstring const& text);
+    /// Asks where to save, then writes `text` there with Windows line endings. Returns the
+    /// file name, or nothing when the user cancels or the file cannot be written.
+    std::optional<std::wstring> saveText(std::string const& text, wchar_t const* defaultName,
+                                         std::wstring const& typeName, wchar_t const* extension,
+                                         wchar_t const* failTitle);
 
     bool ready_ = false;                         ///< false while the page fills its own controls
     std::vector<cpulab::Address> codeAddresses_; ///< address of each row in CodeList

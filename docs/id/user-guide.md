@@ -36,7 +36,12 @@ Halaman ini adalah versi modern dari DEBUG.COM. Petunjuk langkah demi langkah ad
    opcode, ModRM, SIB, displacement, immediate pada x86; field pada ARM), sehingga Anda dapat
    melihat cara instruksi itu dikodekan.
 7. **Open** dan **Save** memuat dan menyimpan program Anda sebagai file teks `.asm`. **Reset**
-   memulai ulang CPU.
+   memulai ulang CPU. Menu **...** berisi dua tombol lagi. **Save session** menyimpan semuanya
+   sebagai file `.cpulab`: CPU, program, register, breakpoint, dan memori yang berubah. Buka
+   dengan **Open** di PC mana pun untuk melanjutkan dari titik yang sama, misalnya untuk
+   membagikan latihan yang sudah disiapkan kepada mahasiswa. **Export as text** menulis isi
+   layar (register, flag, kode, memori, dan stack) ke file `.txt` yang dapat ditempel ke laporan
+   praktikum.
 8. **Predict, then step** (tab di bawah kode) menjadikan langkah demi langkah sebagai kuis.
    Pilih register atau flag, ketik nilainya setelah instruksi berikutnya, lalu tekan **Step and
    check** (atau Enter). Nilai register ditulis heksadesimal, seperti di DEBUG: `1F`, `0x1F`,
