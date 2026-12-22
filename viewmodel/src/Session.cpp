@@ -180,6 +180,12 @@ Expected<std::string> DebuggerViewModel::saveSession() const {
         if (!now || !then) {
             return Error{now ? then.error() : now.error()};
         }
+        if (std::equal(now->begin(), now->end(), then->begin(), then->end())) {
+            // Nothing changed in this chunk, which is nearly always so: skip the byte loop. A
+            // run from the chunk before ends here, as the loop would end it after kJoinGap bytes.
+            flush();
+            continue;
+        }
         for (std::size_t i = 0; i < size; ++i) {
             const bool differs = (*now)[i] != (*then)[i];
             if (differs) {
