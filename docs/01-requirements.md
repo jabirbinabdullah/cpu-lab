@@ -152,15 +152,15 @@ correctly, and every setting can be changed so students can experiment.
 | F-UA1 | **Animated pipeline**: the classic 5 stages (Fetch, Decode, Execute, Memory, Write-back), cycle by cycle, with a pipeline diagram (instructions down, clock cycles across) and a CPI counter (cycles per instruction) | Must |
 | F-UA2 | **Hazards**: data hazards shown as stall bubbles; a switch to turn forwarding on and off; branch hazards shown as flushed stages | Must |
 | F-UA3 | **Out-of-order execution**: instruction queue, register renaming, reservation stations and a reorder buffer, so students see instructions finish out of order but commit in program order | Must |
-| F-UA4 | Out-of-order settings: how many instructions issue per cycle (1 to 4), reorder buffer size, number of execution units | Must |
+| F-UA4 | Out-of-order settings: how many instructions issue per cycle (1 to 4), reorder buffer size, number of execution units. Since 1.2: **More settings and presets** on the Out-of-order tab picks 1 to 4 per cycle, a reorder buffer of 4, 8, 16 or 32, and 1 or 2 execution units of each kind (ALU, multiply, memory) or as many as needed; an instruction that finds no free unit waits and says so | Must |
 | F-UA5 | **Branch prediction**: choose a predictor (always taken, always not taken, 1-bit, 2-bit counter); see the prediction table change, the hit rate, and the pipeline flush on a wrong guess | Must |
-| F-UA6 | Advanced predictors: gshare (uses recent branch history) and a branch target buffer | Should |
+| F-UA6 | Advanced predictors: gshare (uses recent branch history) and a branch target buffer. Since 1.2: the Branch prediction tab adds always taken and gshare, and a 16-entry branch target buffer (or none); a right "taken" guess whose target is not known costs 1 cycle | Should |
 | F-UA7 | **Cache behaviour**: L1 instruction and data caches, with optional L2; each memory access shows how the address splits into tag, index and offset, then a hit or a miss, and which line is replaced | Must |
-| F-UA8 | Cache settings: size, line size, associativity (direct-mapped to fully associative), replacement rule (LRU, FIFO, random), write-back or write-through; hit-rate and miss counters | Must |
+| F-UA8 | Cache settings: size, line size, associativity (direct-mapped to fully associative), replacement rule (LRU, FIFO, random), write-back or write-through; hit-rate and miss counters. Since 1.2: the Cache tab picks 32 to 256 bytes, lines of 8 to 32 bytes, direct-mapped to fully associative, LRU, FIFO or random, and write-back or write-through; memory accesses may be writes (`w1000`), and changed lines and lines written back are shown | Must |
 | F-UA9 | Playback controls: play, pause, step one clock cycle, step back one cycle, speed slider | Must |
 | F-UA10 | Micro-operations: x86 instructions split into simpler internal steps (micro-ops) before they enter the core, showing why modern CISC chips work like RISC inside | Should |
-| F-UA11 | Compare runs: the same program run twice with different settings (for example forwarding off and on, or in-order and out-of-order), with total cycles side by side in a chart | Should |
-| F-UA12 | Ready-made core presets: "Simple 5-stage RISC" and "Modern out-of-order core" | Must |
+| F-UA11 | Compare runs: the same program run twice with different settings (for example forwarding off and on, or in-order and out-of-order), with total cycles side by side in a chart. Since 1.2: a **Compare runs** tab shows run A (kept settings) against run B (the settings now) as bars for pipeline cycles, out-of-order cycles, cycles lost to branches and cache hits, with a sentence on which run is better | Should |
+| F-UA12 | Ready-made core presets: "Simple 5-stage RISC" and "Modern out-of-order core". Since 1.2: both are buttons under **More settings and presets**, and **Compare the two presets** puts them side by side | Must |
 | F-UA13 | Multi-core cache coherence (MESI protocol) | Could |
 
 ### Interface (dashboard)

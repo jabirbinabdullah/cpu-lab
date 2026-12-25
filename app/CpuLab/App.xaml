@@ -87,6 +87,16 @@
                 <Setter Property="Background" Value="{ThemeResource SystemFillColorAttentionBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
             </Style>
+            <!-- Inside the CPU, Compare runs: one bar per run, its width set by the page. -->
+            <Style x:Key="CompareBarA" TargetType="Border">
+                <Setter Property="Height" Value="22" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="Background" Value="{ThemeResource ControlStrongFillColorDefaultBrush}" />
+            </Style>
+            <Style x:Key="CompareBarB" TargetType="Border" BasedOn="{StaticResource CompareBarA}">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
             <Style x:Key="PipeStageNow" TargetType="Border" BasedOn="{StaticResource PipeStage}">
                 <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="2" />

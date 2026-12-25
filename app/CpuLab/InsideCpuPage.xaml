@@ -32,6 +32,7 @@
             <SelectorBarItem Text="Out-of-order" />
             <SelectorBarItem Text="Branch prediction" />
             <SelectorBarItem Text="Cache" />
+            <SelectorBarItem Text="Compare runs" />
         </SelectorBar>
 
         <!-- Step controls, then the options for the current tab. -->
@@ -81,6 +82,35 @@
                            AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
             <StackPanel x:Name="OptionsPanel" Orientation="Horizontal" Spacing="8" />
+            <!-- F-UA4, F-UA6, F-UA8, F-UA11, F-UA12: the full settings, the two presets and run A. -->
+            <Expander x:Name="SettingsExpander" Header="More settings and presets"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="12">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+                        <StackPanel x:Name="SettingsLists" Orientation="Horizontal" Spacing="12" Padding="0,0,0,8" />
+                    </ScrollViewer>
+                    <TextBlock x:Name="NoSettingsText" Style="{StaticResource LabelText}" TextWrapping="Wrap"
+                               Visibility="Collapsed"
+                               Text="Compare runs has no settings of its own. Change the settings on the other tabs." />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Ready-made cores:" Style="{StaticResource LabelText}" />
+                        <Button x:Name="SimplePresetButton" Content="Simple 5-stage RISC" Click="OnPresetSimple"
+                                ToolTipService.ToolTip="One instruction at a time, in program order, a small direct-mapped cache" />
+                        <Button x:Name="ModernPresetButton" Content="Modern out-of-order core" Click="OnPresetModern"
+                                ToolTipService.ToolTip="4 wide, out of order, a branch predictor with a target buffer, a 4-way cache" />
+                        <TextBlock x:Name="PresetText" Style="{StaticResource LabelText}" Margin="8,0,0,0"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Keep these settings as run A" Click="OnKeepRunA"
+                                ToolTipService.ToolTip="Then change some settings and open the Compare runs tab" />
+                        <Button Content="Compare the two presets" Click="OnComparePresets" />
+                        <Button x:Name="ClearRunAButton" Content="Clear run A" Click="OnClearRunA" />
+                        <TextBlock x:Name="RunAText" Style="{StaticResource LabelText}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Expander>
         </StackPanel>
 
         <StackPanel x:Name="StatsPanel" Grid.Row="3" Orientation="Horizontal" Spacing="12" />
@@ -131,7 +161,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="8">
                     <TextBlock Style="{StaticResource LabelText}" TextWrapping="Wrap"
-                               Text="Memory reads for the cache tab, as hex addresses." />
+                               Text="Memory reads for the cache tab, as hex addresses. Put w in front of an address to make it a write, like w1000." />
                     <TextBox x:Name="ReadsBox" AcceptsReturn="True" TextWrapping="Wrap" Height="120"
                              FontFamily="{StaticResource MonoFont}" IsSpellCheckEnabled="False"
                              AutomationProperties.Name="Memory reads" />

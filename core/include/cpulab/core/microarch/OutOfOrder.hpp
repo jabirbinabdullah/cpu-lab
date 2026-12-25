@@ -12,10 +12,16 @@ struct OutOfOrderConfig {
     bool renaming = true;   ///< false = false dependencies (WAR, WAW) also make instructions wait
     unsigned width = 2;     ///< instructions dispatched, issued and committed per cycle
     unsigned robSize = 8;   ///< reorder buffer entries
+    /// Execution units of each kind (ALU, multiply, memory) that can start an instruction in the
+    /// same cycle (F-UA4). 0 = as many as needed, so only `width` limits it.
+    unsigned unitsPerKind = 0;
     unsigned aluLatency = 1;
     unsigned mulLatency = 3;
     unsigned loadLatency = 3;
 };
+
+/// The kind of execution unit an instruction needs: "ALU", "multiply" or "memory".
+[[nodiscard]] std::string_view unitName(OpKind kind) noexcept;
 
 struct OutOfOrderRow {
     MicroOp op;

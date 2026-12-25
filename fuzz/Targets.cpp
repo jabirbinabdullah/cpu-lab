@@ -122,7 +122,9 @@ void fuzzDebugger(Input data) {
 }
 
 void fuzzInsideCpu(Input data) {
-    // Text before the first 0 byte is the program, the rest is the list of reads.
+    // Text before the first 0 byte is the program, the rest is the list of reads (a "w" in
+    // front of an address makes it a write). The first byte also picks the settings (F-UA4,
+    // F-UA6, F-UA8, F-UA12).
     const std::string_view text = asText(data);
     const auto split = text.find('\0');
     viewmodel::InsideCpuViewModel vm;
@@ -130,18 +132,34 @@ void fuzzInsideCpu(Input data) {
     if (split != std::string_view::npos) {
         (void)vm.setReads(text.substr(split + 1));
     }
+    const unsigned pick = data.empty() ? 0U : data[0];
+    vm.applyPreset((pick & 1U) != 0 ? viewmodel::InsidePreset::ModernOutOfOrder
+                                    : viewmodel::InsidePreset::SimpleRisc);
+    vm.keepAsRunA();
     for (const auto tab : {viewmodel::InsideTab::Pipeline, viewmodel::InsideTab::OutOfOrder,
-                           viewmodel::InsideTab::Branches, viewmodel::InsideTab::Cache}) {
+                           viewmodel::InsideTab::Branches, viewmodel::InsideTab::Cache,
+                           viewmodel::InsideTab::Compare}) {
         vm.setTab(tab);
+        const auto lists = vm.settingLists();
+        for (std::size_t list = 0; list < lists.size(); ++list) {
+            // A choice from the data, and one past the end, which must be ignored.
+            vm.pickSetting(list, (pick >> 1U) % (lists[list].choices.size() + 1));
+        }
         for (std::size_t option = 0; option < vm.options().size(); ++option) {
             vm.pickOption(option);
             vm.toLast();
             (void)vm.explanation();
             (void)vm.stats();
+            (void)vm.cacheLines();
+            (void)vm.rob();
             vm.previous();
             (void)vm.explanation();
         }
+        (void)vm.compareRows();
+        (void)vm.explanation();
     }
+    (void)viewmodel::InsideCpuViewModel::describe(vm.settings());
+    (void)vm.matchingPreset();
 }
 
 // F-CLS7: the target name and the guess are typed by students. The sample program is loaded,
@@ -278,7 +296,8 @@ const std::vector<Target>& allTargets() {
              std::string seed(viewmodel::InsideCpuViewModel::exampleProgram());
              seed += '\0';
              seed += viewmodel::InsideCpuViewModel::exampleReads();
-             return std::vector{bytesOf(seed), bytesOf("x: beq r0, r0, x\0 0 FFFFFFFF 40"sv)};
+             return std::vector{bytesOf(seed), bytesOf("x: beq r0, r0, x\0 0 FFFFFFFF 40"sv),
+                                bytesOf("addi r1, r0, 1\0w1000 1004 W1040 w 1000"sv)};
          }},
         {"predict", fuzzPredict,
          [] {

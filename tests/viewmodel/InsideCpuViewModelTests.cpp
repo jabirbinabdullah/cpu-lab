@@ -333,6 +333,349 @@ TEST(InsideCache, ReadsAreTypedAsHex) {
     EXPECT_FALSE(vm.setReads(many).ok());
 }
 
+// ---- Settings, presets and compare runs (F-UA4, F-UA6, F-UA8, F-UA11, F-UA12) ----
+
+std::size_t listIndex(const std::vector<InsideSetting>& lists, std::string_view label) {
+    for (std::size_t i = 0; i < lists.size(); ++i) {
+        if (lists[i].label == label) {
+            return i;
+        }
+    }
+    ADD_FAILURE() << "no list called " << label;
+    return lists.size();
+}
+
+/// Picks `choice` (by its text) in the list called `label` on the current tab.
+void choose(InsideCpuViewModel& vm, std::string_view label, std::string_view choice) {
+    const auto lists = vm.settingLists();
+    const auto i = listIndex(lists, label);
+    ASSERT_LT(i, lists.size());
+    const auto& c = lists[i].choices;
+    const auto it = std::find(c.begin(), c.end(), choice);
+    ASSERT_NE(it, c.end()) << "no choice " << choice << " in " << label;
+    vm.pickSetting(i, static_cast<std::size_t>(it - c.begin()));
+}
+
+std::string chosen(const InsideCpuViewModel& vm, std::string_view label) {
+    const auto lists = vm.settingLists();
+    const auto i = listIndex(lists, label);
+    return i < lists.size() ? lists[i].choices.at(lists[i].selected) : "(missing)";
+}
+
+TEST(InsideSettings, EachTabHasItsListsAndTheDefaultsAreTheOldSettings) {
+    InsideCpuViewModel vm;
+    EXPECT_EQ(vm.settings(), InsideSettings{});
+    EXPECT_EQ(vm.settingLists().size(), 2U);
+    EXPECT_EQ(chosen(vm, "Forwarding"), "On");
+    vm.setTab(InsideTab::OutOfOrder);
+    EXPECT_EQ(vm.settingLists().size(), 5U);
+    EXPECT_EQ(chosen(vm, "Instructions per cycle"), "2");
+    EXPECT_EQ(chosen(vm, "Reorder buffer"), "8 entries");
+    EXPECT_EQ(chosen(vm, "Execution units"), "As many as needed");
+    vm.setTab(InsideTab::Branches);
+    EXPECT_EQ(chosen(vm, "Predictor"), "2-bit counter");
+    EXPECT_EQ(chosen(vm, "Branch target buffer"), "Not shown (target always known)");
+    vm.setTab(InsideTab::Cache);
+    EXPECT_EQ(chosen(vm, "Cache size"), "64 bytes");
+    EXPECT_EQ(chosen(vm, "Line size"), "16 bytes");
+    EXPECT_EQ(chosen(vm, "Ways"), "Direct-mapped");
+    EXPECT_EQ(chosen(vm, "Writes"), "Write-back");
+    vm.setTab(InsideTab::Compare);
+    EXPECT_TRUE(vm.settingLists().empty());
+    EXPECT_TRUE(vm.options().empty());
+}
+
+TEST(InsideSettings, ButtonsAndListsShowTheSameSetting) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::Cache);
+    choose(vm, "Ways", "2-way");
+    EXPECT_TRUE(vm.options()[1].on);
+    vm.pickOption(0);
+    EXPECT_EQ(chosen(vm, "Ways"), "Direct-mapped");
+    vm.setTab(InsideTab::Pipeline);
+    vm.pickOption(0); // forwarding off
+    EXPECT_EQ(chosen(vm, "Forwarding"), "Off");
+}
+
+TEST(InsideSettings, WiderIssueAndBiggerBufferRunFaster) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::OutOfOrder);
+    choose(vm, "Instructions per cycle", "1");
+    vm.toLast();
+    const int narrow = vm.last();
+    choose(vm, "Instructions per cycle", "4");
+    choose(vm, "Reorder buffer", "32 entries");
+    const int wide = vm.last();
+    EXPECT_LT(wide, narrow);
+    EXPECT_EQ(vm.rob().size(), 32U);
+    EXPECT_TRUE(says({vm.outOfOrderNote()}, "Up to 4 instructions"));
+}
+
+TEST(InsideSettings, OneUnitOfEachKindMakesTheSecondMultiplyWait) {
+    InsideCpuViewModel vm;
+    ASSERT_TRUE(vm.setProgram("mul r1, r2, r3\nmul r4, r5, r6\n").ok());
+    vm.setTab(InsideTab::OutOfOrder);
+    choose(vm, "Execution units", "1 of each kind");
+    const auto rows = vm.oooRows();
+    ASSERT_EQ(rows.size(), 2U);
+    EXPECT_EQ(rows[1].issue, rows[0].issue + 1);
+    EXPECT_NE(rows[1].waitedFor.find("free multiply unit"), std::string::npos);
+    EXPECT_TRUE(says({vm.outOfOrderNote()}, "Only 1 of each kind"));
+}
+
+TEST(InsideSettings, GshareShowsTheCounterItUsed) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::Branches);
+    choose(vm, "Predictor", "gshare");
+    EXPECT_EQ(vm.predictorStates().size(), 4U);
+    EXPECT_TRUE(says({vm.predictorNote()}, "patterns"));
+    for (const auto& b : vm.branchRows()) {
+        EXPECT_FALSE(b.shown); // still at the start
+    }
+    choose(vm, "Predictor", "Always taken");
+    vm.toLast();
+    EXPECT_EQ(stat(vm.stats(), "Wrong"), "1"); // only the loop exit
+}
+
+TEST(InsideSettings, NoTargetBufferCostsACycleOnEveryRightTakenGuess) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::Branches);
+    choose(vm, "Predictor", "Always taken");
+    vm.toLast();
+    EXPECT_EQ(stat(vm.stats(), "Cycles lost"), "2"); // the exit, 2 cycles
+    choose(vm, "Branch target buffer", "None");
+    vm.toLast();
+    EXPECT_EQ(stat(vm.stats(), "Cycles lost"), "5"); // plus 1 for each of the 3 jumps back
+    choose(vm, "Branch target buffer", "16 entries");
+    vm.next();
+    EXPECT_TRUE(says(vm.explanation(), "did not know this branch yet"));
+    EXPECT_EQ(vm.branchRows()[0].result, "right, but 1 cycle lost finding the target");
+    vm.toLast();
+    EXPECT_EQ(stat(vm.stats(), "Cycles lost"), "3"); // only the first jump back misses it
+    EXPECT_EQ(vm.branchRows()[1].result, "right");
+}
+
+TEST(InsideSettings, PipelineCanUseThePredictor) {
+    InsideCpuViewModel vm;
+    auto cycles = [&](std::string_view choice) {
+        choose(vm, "Branch guesses", choice);
+        return vm.pipelineCycles();
+    };
+    const int allRight = cycles("Every branch guessed right");
+    const int notTaken = cycles("Always guess not taken");
+    const int predictor = cycles("Use the branch prediction tab's predictor");
+    EXPECT_LT(allRight, predictor);
+    EXPECT_LT(predictor, notTaken); // the 2-bit counter learns the loop
+    EXPECT_FALSE(vm.options()[1].on);
+    EXPECT_FALSE(vm.options()[2].on);
+    // The 2-bit counter is wrong only on the first jump back and at the end: fewer wrong-path
+    // rows than always guessing "not taken".
+    auto wrongRows = [&] {
+        const auto rows = vm.pipelineRows();
+        return std::count_if(rows.begin(), rows.end(),
+                             [](const PipelineGridRow& r) { return r.wrongPath; });
+    };
+    const auto withPredictor = wrongRows();
+    choose(vm, "Branch guesses", "Always guess not taken");
+    EXPECT_LT(withPredictor, wrongRows());
+    EXPECT_GT(withPredictor, 0);
+}
+
+TEST(InsideSettings, CacheSizeLineAndWays) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::Cache);
+    auto hits = [&] {
+        vm.toLast();
+        return stat(vm.stats(), "Hits");
+    };
+    EXPECT_EQ(hits(), "3");
+    choose(vm, "Ways", "Fully associative");
+    EXPECT_EQ(hits(), "6");
+    EXPECT_EQ(vm.cacheLines().size(), 4U);
+    EXPECT_TRUE(says({vm.cacheShape()}, "Fully associative"));
+    choose(vm, "Ways", "Direct-mapped");
+    choose(vm, "Cache size", "256 bytes"); // 0x1040 gets a set of its own
+    EXPECT_EQ(hits(), "6");
+    EXPECT_EQ(vm.cacheLines().size(), 16U);
+    choose(vm, "Cache size", "32 bytes");
+    choose(vm, "Line size", "32 bytes"); // one line only
+    choose(vm, "Ways", "4-way");         // more ways than lines: capped at 1
+    vm.toLast();
+    EXPECT_EQ(vm.cacheLines().size(), 1U);
+    EXPECT_EQ(vm.cacheLines()[0].range.substr(0, 6), "0x1000");
+}
+
+TEST(InsideSettings, ReplacementRuleChoosesTheVictim) {
+    InsideCpuViewModel vm;
+    // Two lines in one set: 1000 and 1040. 1000 is used again, then 1080 needs room.
+    ASSERT_TRUE(vm.setReads("1000 1040 1000 1080 1000").ok());
+    vm.setTab(InsideTab::Cache);
+    choose(vm, "Ways", "2-way");
+    choose(vm, "Cache size", "32 bytes");
+    EXPECT_EQ(stat((vm.toLast(), vm.stats()), "Hits"), "2"); // LRU keeps 1000
+    choose(vm, "Replacement", "First in, first out (FIFO)");
+    EXPECT_EQ(stat((vm.toLast(), vm.stats()), "Hits"), "1"); // FIFO drops 1000, loaded first
+    EXPECT_TRUE(says({vm.cacheShape()}, "loaded first"));
+}
+
+TEST(InsideSettings, WritesBackOrThrough) {
+    InsideCpuViewModel vm;
+    ASSERT_TRUE(vm.setReads("w1000 1004 w1040 1000").ok());
+    EXPECT_EQ(vm.readsText(), "w1000 1004 w1040 1000");
+    vm.setTab(InsideTab::Cache);
+    vm.next();
+    EXPECT_TRUE(vm.cacheReads()[0].write);
+    EXPECT_TRUE(vm.cacheLines()[0].dirty);
+    EXPECT_TRUE(says(vm.explanation(), "loaded first, then changed"));
+    vm.toLast();
+    // 1040 pushed out the changed line 1000, so it went to memory; then 1000 pushed out 1040.
+    EXPECT_EQ(stat(vm.stats(), "Lines written back"), "2");
+
+    choose(vm, "Writes", "Write-through");
+    vm.next();
+    EXPECT_TRUE(says(vm.explanation(), "no line is loaded"));
+    EXPECT_FALSE(vm.cacheLines()[0].valid);
+    EXPECT_FALSE(vm.cacheLines()[0].lastUsed);
+    vm.toLast();
+    EXPECT_EQ(stat(vm.stats(), "Lines written back"), "0");
+    EXPECT_FALSE(vm.setReads("w").ok());
+}
+
+TEST(InsidePresets, PresetsSetEverythingAndAreRecognised) {
+    InsideCpuViewModel vm;
+    EXPECT_FALSE(vm.matchingPreset().has_value());
+    vm.applyPreset(InsidePreset::SimpleRisc);
+    EXPECT_EQ(vm.matchingPreset(), InsidePreset::SimpleRisc);
+    EXPECT_FALSE(vm.settings().outOfOrder);
+    EXPECT_EQ(vm.settings().width, 1U);
+    EXPECT_TRUE(vm.options()[2].on); // guess branches not taken
+    vm.setTab(InsideTab::OutOfOrder);
+    const int simple = vm.last();
+    vm.applyPreset(InsidePreset::ModernOutOfOrder);
+    EXPECT_EQ(vm.matchingPreset(), InsidePreset::ModernOutOfOrder);
+    EXPECT_LT(vm.last(), simple);
+    EXPECT_EQ(chosen(vm, "Instructions per cycle"), "4");
+    choose(vm, "Instructions per cycle", "3");
+    EXPECT_FALSE(vm.matchingPreset().has_value());
+    EXPECT_EQ(InsideCpuViewModel::presetName(InsidePreset::SimpleRisc), "Simple 5-stage RISC");
+}
+
+TEST(InsideCompare, NothingToCompareUntilRunAIsKept) {
+    InsideCpuViewModel vm;
+    vm.setTab(InsideTab::Compare);
+    EXPECT_EQ(vm.first(), 0);
+    EXPECT_EQ(vm.last(), 0);
+    EXPECT_EQ(vm.positionText(), "Two runs side by side");
+    EXPECT_TRUE(vm.compareRows().empty());
+    EXPECT_TRUE(says(vm.explanation(), "Nothing to compare yet"));
+    vm.keepAsRunA();
+    const auto same = vm.compareRows();
+    ASSERT_EQ(same.size(), 4U);
+    EXPECT_EQ(same[0].verdict, "Both runs are the same here.");
+    vm.clearRunA();
+    EXPECT_FALSE(vm.runA().has_value());
+}
+
+TEST(InsideCompare, ForwardingOffAgainstOn) {
+    InsideCpuViewModel vm;
+    vm.pickOption(0); // forwarding off
+    vm.keepAsRunA();
+    vm.pickOption(0); // on again: run B
+    vm.setTab(InsideTab::Compare);
+    const auto rows = vm.compareRows();
+    ASSERT_EQ(rows.size(), 4U);
+    EXPECT_EQ(rows[0].label, "Pipeline: total cycles");
+    EXPECT_GT(rows[0].aValue, rows[0].bValue);
+    EXPECT_NE(rows[0].verdict.find("Run B needs"), std::string::npos);
+    EXPECT_EQ(rows[1].verdict, "Both runs are the same here."); // out of order did not change
+    EXPECT_TRUE(says(vm.explanation(), "only the settings differ"));
+}
+
+TEST(InsideCompare, TheTwoPresetsSideBySide) {
+    InsideCpuViewModel vm;
+    vm.comparePresets();
+    ASSERT_TRUE(vm.runA().has_value());
+    EXPECT_EQ(*vm.runA(), InsideCpuViewModel::presetSettings(InsidePreset::SimpleRisc));
+    EXPECT_EQ(vm.matchingPreset(), InsidePreset::ModernOutOfOrder);
+    const auto rows = vm.compareRows();
+    ASSERT_EQ(rows.size(), 4U);
+    for (std::size_t i = 0; i < 3; ++i) {
+        EXPECT_GT(rows[i].aValue, rows[i].bValue) << rows[i].label;
+    }
+    EXPECT_GE(rows[3].bValue, rows[3].aValue); // more hits in the bigger cache
+    EXPECT_EQ(rows[3].b, "6 hits of 9");
+    const auto a = InsideCpuViewModel::describe(*vm.runA());
+    ASSERT_EQ(a.size(), 4U);
+    EXPECT_NE(a[1].find("Program order only, 1 per cycle"), std::string::npos);
+    EXPECT_NE(a[3].find("Write-through"), std::string::npos);
+}
+
+TEST(InsideSettings, EveryTextKeyIsInTheTable) {
+    // An unknown key is shown as the key itself, which starts with "inside.".
+    auto check = [](const std::string& line) {
+        EXPECT_EQ(line.find("inside."), std::string::npos) << line;
+    };
+    InsideCpuViewModel vm;
+    ASSERT_TRUE(vm.setReads("w1000 1004 w1040 1000 1080").ok());
+    for (const auto preset : {InsidePreset::SimpleRisc, InsidePreset::ModernOutOfOrder}) {
+        vm.applyPreset(preset);
+        check(InsideCpuViewModel::presetName(preset));
+        vm.keepAsRunA();
+        for (const auto tab : {InsideTab::Pipeline, InsideTab::OutOfOrder, InsideTab::Branches,
+                               InsideTab::Cache, InsideTab::Compare}) {
+            vm.setTab(tab);
+            check(vm.positionText());
+            check(vm.predictorNote());
+            check(vm.outOfOrderNote());
+            check(vm.cacheShape());
+            for (const auto& list : vm.settingLists()) {
+                check(list.label);
+                for (std::size_t c = 0; c < list.choices.size(); ++c) {
+                    check(list.choices[c]);
+                }
+            }
+            for (int step = vm.first(); step <= vm.last(); ++step) {
+                for (const auto& line : vm.explanation()) {
+                    check(line);
+                }
+                for (const auto& s : vm.stats()) {
+                    check(s.label);
+                }
+                for (const auto& r : vm.branchRows()) {
+                    check(r.result);
+                }
+                vm.next();
+            }
+            for (const auto& row : vm.compareRows()) {
+                check(row.label);
+                check(row.a);
+                check(row.b);
+                check(row.verdict);
+            }
+            for (const auto& line : InsideCpuViewModel::describe(vm.settings())) {
+                check(line);
+            }
+        }
+    }
+}
+
+TEST(InsideSettings, OddValuesAreKeptToTheListChoices) {
+    InsideCpuViewModel vm;
+    InsideSettings odd;
+    odd.width = 7;
+    odd.robSize = 5;
+    odd.cacheBytes = 100;
+    odd.ways = 3;
+    vm.setSettings(odd);
+    EXPECT_EQ(vm.settings().width, 1U);
+    EXPECT_EQ(vm.settings().robSize, 4U);
+    EXPECT_EQ(vm.settings().cacheBytes, 32U);
+    EXPECT_EQ(vm.settings().ways, 1U);
+    vm.pickSetting(99, 0); // no such list: nothing happens
+    vm.pickSetting(0, 99); // no such choice: nothing happens
+    EXPECT_EQ(vm.settings().width, 1U);
+}
+
 // ---- Programs ----
 
 TEST(InsideCpu, ABadProgramKeepsTheOldOne) {

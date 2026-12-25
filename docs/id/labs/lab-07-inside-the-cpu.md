@@ -74,3 +74,30 @@ disederhanakan dan bukan tiruan persis dari prosesor sungguhan.
     direct-mapped?
 14. Untuk pembacaan 1040, tuliskan tag, set, dan byte-in-line-nya. Bagaimana ketiganya dipotong
     dari alamat tersebut?
+
+## Bagian E. Pengaturan, preset, dan perbandingan (sejak CPU Lab 1.2)
+
+Tekan dulu **Example program** dan **Example reads**. Lalu buka **More settings and presets** di
+bawah tombol langkah.
+
+15. Tekan **Compare the two presets**. CPU Lab membuka tab **Compare runs**. Isilah:
+
+    | Ukuran | Simple 5-stage RISC (run A) | Modern out-of-order core (run B) |
+    | --- | --- | --- |
+    | Pipeline: total cycles | | |
+    | Out of order: total cycles | | |
+    | Branch prediction: cycles lost | | |
+    | Cache: hits | | |
+
+16. Tekan **Modern out-of-order core**, lalu **Keep these settings as run A**. Pada tab
+    **Out-of-order**, ubah **Instructions per cycle** menjadi 1. Buka **Compare runs**. Berapa
+    siklus tambahan yang dibutuhkan run B? Kembalikan ke 4, lalu atur **Execution units** menjadi
+    **1 of each kind**. Instruksi mana saja yang sekarang harus menunggu unit yang kosong?
+17. Pada tab **Branch prediction**, pilih **2-bit counter** lalu atur **Branch target buffer**
+    menjadi **None**, kemudian **16 entries**. Catat siklus yang hilang pada masing-masing.
+    Mengapa tebakan "taken" yang benar tetap memakan satu siklus jika tidak ada branch target
+    buffer?
+18. Pada tab **Cache**, atur **Ways** menjadi **Fully associative**. Berapa jumlah hit sekarang,
+    dan mengapa? Lalu ketik daftar alamat `w1000 1004 w1040 1000` dan tekan **Use these reads**.
+    Bandingkan **Write-back** dan **Write-through**: berapa line yang ditulis kembali (written
+    back) pada masing-masing, dan apa yang terjadi saat write miss?

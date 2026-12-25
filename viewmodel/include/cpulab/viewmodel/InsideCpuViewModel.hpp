@@ -5,6 +5,7 @@
 
 #include "cpulab/core/Expected.hpp"
 #include "cpulab/core/microarch/BranchPredictor.hpp"
+#include "cpulab/core/microarch/Cache.hpp"
 #include "cpulab/core/microarch/MicroOp.hpp"
 
 #include <array>
@@ -16,7 +17,59 @@
 
 namespace cpulab::viewmodel {
 
-enum class InsideTab { Pipeline, OutOfOrder, Branches, Cache };
+enum class InsideTab { Pipeline, OutOfOrder, Branches, Cache, Compare };
+
+/// How the pipeline tab treats branches.
+enum class PipelineBranches {
+    AllRight,  ///< every branch guessed right
+    NotTaken,  ///< every branch guessed "not taken" (the simplest design)
+    Predictor, ///< the predictor chosen for the branch prediction tab
+};
+
+/// Every setting of the teaching model (F-UA4, F-UA6, F-UA8). The defaults are the settings
+/// the page had before 1.2, so the lab sheets still match.
+struct InsideSettings {
+    // Pipeline
+    bool forwarding = true;
+    PipelineBranches pipelineBranches = PipelineBranches::AllRight;
+    // Out of order
+    bool outOfOrder = true;
+    bool renaming = true;
+    unsigned width = 2;   ///< instructions per cycle, 1 to 4
+    unsigned robSize = 8; ///< reorder buffer entries
+    unsigned units = 0;   ///< execution units of each kind; 0 = as many as needed
+    // Branch prediction
+    microarch::PredictorKind predictor = microarch::PredictorKind::TwoBit;
+    microarch::TargetBuffer target = microarch::TargetBuffer::Perfect;
+    // Cache
+    std::size_t cacheBytes = 64;
+    std::size_t lineBytes = 16;
+    std::size_t ways = 1; ///< 0 = fully associative
+    microarch::Replacement replacement = microarch::Replacement::Lru;
+    microarch::WritePolicy writes = microarch::WritePolicy::WriteBackAllocate;
+
+    bool operator==(const InsideSettings&) const = default;
+};
+
+/// Ready-made cores (F-UA12).
+enum class InsidePreset { SimpleRisc, ModernOutOfOrder };
+
+/// One drop-down list of settings. Choosing calls `InsideCpuViewModel::pickSetting`.
+struct InsideSetting {
+    std::string label;
+    std::vector<std::string> choices;
+    std::size_t selected = 0;
+};
+
+/// One measure of two runs side by side (F-UA11). The numbers are for the bar lengths.
+struct CompareRow {
+    std::string label;
+    std::string a;
+    std::string b;
+    double aValue = 0;
+    double bValue = 0;
+    std::string verdict; ///< "Run B is faster by 12 cycles.", or empty
+};
 
 /// One button in the options row. Pressing it calls `InsideCpuViewModel::pickOption(index)`.
 struct InsideOption {
@@ -95,10 +148,12 @@ struct CacheLineRow {
     std::string tag;   ///< "0x40" or "-"
     std::string range; ///< "0x1000 to 0x100F" or "empty"
     bool lastUsed = false;
+    bool dirty = false; ///< written in the cache, not yet in memory (write-back)
 };
 
 struct CacheReadRow {
     std::string address;
+    bool write = false;
     std::string result; ///< "hit", "miss" or empty until reached
     bool shown = false;
     bool hit = false;
@@ -119,6 +174,7 @@ class InsideCpuViewModel {
     Status setProgram(std::string_view source);
     [[nodiscard]] const std::string& program() const noexcept { return program_; }
     /// Reads hex addresses ("1000", "0x1004", "1008h"), separated by spaces, commas or lines.
+    /// A "w" in front ("w1004") makes that access a write.
     Status setReads(std::string_view text);
     [[nodiscard]] std::string readsText() const;
 
@@ -140,6 +196,29 @@ class InsideCpuViewModel {
 
     [[nodiscard]] std::vector<InsideOption> options() const;
     void pickOption(std::size_t index);
+
+    // Settings and presets (F-UA4, F-UA6, F-UA8, F-UA12).
+    [[nodiscard]] const InsideSettings& settings() const noexcept { return settings_; }
+    void setSettings(const InsideSettings& settings);
+    /// The drop-down lists for the current tab (none on the compare tab).
+    [[nodiscard]] std::vector<InsideSetting> settingLists() const;
+    void pickSetting(std::size_t list, std::size_t choice);
+    [[nodiscard]] static InsideSettings presetSettings(InsidePreset preset);
+    [[nodiscard]] static std::string presetName(InsidePreset preset);
+    void applyPreset(InsidePreset preset);
+    /// The preset the current settings match exactly, if any.
+    [[nodiscard]] std::optional<InsidePreset> matchingPreset() const;
+    /// Short lines that describe a set of settings, for the compare tab.
+    [[nodiscard]] static std::vector<std::string> describe(const InsideSettings& settings);
+
+    // Compare runs (F-UA11). Run A is kept; run B is always the current settings.
+    void keepAsRunA();
+    void clearRunA();
+    [[nodiscard]] const std::optional<InsideSettings>& runA() const noexcept { return runA_; }
+    /// Keeps the simple preset as run A and loads the modern preset as run B.
+    void comparePresets();
+    /// Empty until run A is kept.
+    [[nodiscard]] std::vector<CompareRow> compareRows() const;
     [[nodiscard]] std::vector<InsideStat> stats() const;
     /// Plain sentences about the current step.
     [[nodiscard]] std::vector<std::string> explanation() const;
@@ -154,6 +233,8 @@ class InsideCpuViewModel {
     [[nodiscard]] std::vector<BranchTableRow> branchRows() const;
     [[nodiscard]] std::vector<PredictorStateBox> predictorStates() const;
     [[nodiscard]] std::string predictorNote() const;
+    /// One sentence under the out-of-order table about the current settings.
+    [[nodiscard]] std::string outOfOrderNote() const;
     // Cache tab.
     [[nodiscard]] std::string cacheShape() const;
     [[nodiscard]] std::vector<CacheLineRow> cacheLines() const;
@@ -163,6 +244,8 @@ class InsideCpuViewModel {
 
     /// Cycles lost each time a branch is guessed wrongly (it is resolved in execute).
     static constexpr int kMispredictCost = 2;
+    /// Cycles lost by a right "taken" guess whose target was not known (decode finds it).
+    static constexpr int kTargetCost = 1;
 
   private:
     struct PipeRow {
@@ -174,20 +257,31 @@ class InsideCpuViewModel {
         std::vector<std::string> forwards;
         bool flushedBefore = false;
     };
+    struct Access {
+        Address address = 0;
+        bool write = false;
+    };
+    struct Totals {
+        int pipelineCycles = 0;
+        int oooCycles = 0;
+        int branchCyclesLost = 0;
+        std::uint64_t hits = 0;
+        std::uint64_t misses = 0;
+    };
     void rebuild();
     void clampPosition();
+    [[nodiscard]] Totals totals(const InsideSettings& settings) const;
+    [[nodiscard]] microarch::Cache runCache(const InsideSettings& settings, int count,
+                                            std::vector<microarch::CacheAccess>* accesses) const;
 
     std::string program_;
     std::vector<microarch::MicroOp> trace_;
-    std::vector<Address> reads_;
+    std::vector<Access> reads_;
     InsideTab tab_ = InsideTab::Pipeline;
     int position_ = 1;
 
-    bool forwarding_ = true;
-    bool perfectBranches_ = true;
-    bool outOfOrder_ = true;
-    microarch::PredictorKind predictor_ = microarch::PredictorKind::TwoBit;
-    std::size_t ways_ = 1;
+    InsideSettings settings_;
+    std::optional<InsideSettings> runA_;
 
     // Results, rebuilt whenever the program or an option changes.
     std::vector<PipeRow> pipe_;
