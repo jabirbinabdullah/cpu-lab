@@ -129,10 +129,41 @@ kata-kata.
 - **Cache:** cache kecil berisi empat line berukuran 16 byte, direct-mapped atau 2-way. Setiap
   pembacaan memori menampilkan tag, set, dan byte-in-line-nya, serta apakah hasilnya hit atau
   miss.
+- **Compare runs:** program dan daftar alamat yang sama dijalankan dengan dua kelompok
+  pengaturan, ditampilkan sebagai batang berdampingan: total siklus pipeline, total siklus
+  out-of-order, siklus yang hilang karena branch, dan jumlah cache hit. Lihat "More settings and
+  presets" di bawah.
 
 Di bawah **Change the program or the memory reads** Anda dapat mengetik program Anda sendiri
 (dalam bahasa pembelajaran kecil yang mirip MIPS, lihat contohnya) atau daftar alamat Anda sendiri
-untuk cache.
+untuk cache. Tambahkan `w` di depan alamat untuk menjadikannya penulisan (write), misalnya
+`w1000`.
+
+### More settings and presets
+
+Buka **More settings and presets** di bawah tombol langkah untuk melihat semua pengaturan tab
+yang sedang dibuka:
+
+- **Pipeline:** forwarding, dan cara menebak branch (selalu benar, selalu not taken, atau memakai
+  predictor yang dipilih di tab Branch prediction).
+- **Out-of-order:** tak berurutan atau sesuai urutan program, jumlah instruksi per siklus (1
+  sampai 4), ukuran reorder buffer (4 sampai 32), unit eksekusi (1 atau 2 untuk setiap jenis,
+  atau sebanyak yang dibutuhkan), dan register renaming.
+- **Branch prediction:** lima predictor (always not taken, always taken, 1-bit, 2-bit counter,
+  gshare) dan branch target buffer. Tanpa branch target buffer, setiap tebakan "taken" yang benar
+  tetap memakan 1 siklus karena tahap fetch baru tahu ke mana branch melompat.
+- **Cache:** ukuran (32 sampai 256 byte), ukuran line (8 sampai 32 byte), jumlah way
+  (direct-mapped, 2-way, 4-way, atau fully associative), aturan penggantian (LRU, FIFO, atau
+  random), dan cara menulis (write-back atau write-through).
+
+Dua inti siap pakai mengatur semuanya sekaligus: **Simple 5-stage RISC** (satu instruksi per
+siklus, sesuai urutan program, branch ditebak not taken, cache kecil direct-mapped write-through)
+dan **Modern out-of-order core** (4 instruksi per siklus, tak berurutan, predictor 2-bit dengan
+branch target buffer, cache 4-way write-back).
+
+Untuk membandingkan dua jalannya program, tekan **Keep these settings as run A**, ubah beberapa
+pengaturan, lalu buka **Compare runs**. Run B selalu memakai pengaturan saat ini. **Compare the
+two presets** menjadikan run A inti sederhana dan run B inti modern.
 
 ## CPU Info
 

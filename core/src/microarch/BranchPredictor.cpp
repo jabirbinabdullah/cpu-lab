@@ -36,6 +36,10 @@ BranchPredictor::BranchPredictor(PredictorConfig config) : config_(config) {
     const std::uint8_t start =
         (config_.kind == PredictorKind::TwoBit || config_.kind == PredictorKind::Gshare) ? 1 : 0;
     table_.assign(std::size_t{1} << config_.tableBits, start);
+    config_.targetBits = std::clamp(config_.targetBits, 1U, 16U);
+    if (config_.target == TargetBuffer::Buffer) {
+        targets_.resize(std::size_t{1} << config_.targetBits);
+    }
 }
 
 unsigned BranchPredictor::indexFor(Address pc) const noexcept {
@@ -47,7 +51,7 @@ unsigned BranchPredictor::indexFor(Address pc) const noexcept {
     return word & mask;
 }
 
-Prediction BranchPredictor::predictAndUpdate(Address pc, bool taken) {
+Prediction BranchPredictor::predictAndUpdate(Address pc, bool taken, Address target) {
     Prediction p;
     p.pc = pc;
     p.actual = taken;
@@ -77,6 +81,15 @@ Prediction BranchPredictor::predictAndUpdate(Address pc, bool taken) {
         break;
     }
     p.stateAfter = entry;
+    if (!targets_.empty()) {
+        auto& slot = targets_[static_cast<std::size_t>(pc >> 2U) & (targets_.size() - 1)];
+        p.targetKnown = slot.valid && slot.pc == pc && slot.target == target;
+        if (taken) {
+            slot = {true, pc, target};
+        }
+    } else {
+        p.targetKnown = config_.target == TargetBuffer::Perfect;
+    }
     if (config_.kind == PredictorKind::Gshare) {
         history_ = ((history_ << 1U) | (taken ? 1U : 0U)) & ((1U << config_.historyBits) - 1U);
     }
@@ -86,9 +99,12 @@ Prediction BranchPredictor::predictAndUpdate(Address pc, bool taken) {
 std::vector<Prediction> predictTrace(const std::vector<MicroOp>& trace, PredictorConfig config) {
     BranchPredictor predictor(config);
     std::vector<Prediction> out;
-    for (const auto& op : trace) {
+    for (std::size_t i = 0; i < trace.size(); ++i) {
+        const auto& op = trace[i];
         if (op.kind == OpKind::Branch) {
-            out.push_back(predictor.predictAndUpdate(op.pc, op.taken));
+            // A taken branch's target is where the next instruction in the trace came from.
+            const Address target = op.taken && i + 1 < trace.size() ? trace[i + 1].pc : 0;
+            out.push_back(predictor.predictAndUpdate(op.pc, op.taken, target));
         }
     }
     return out;

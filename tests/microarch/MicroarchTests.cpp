@@ -224,6 +224,53 @@ TEST(OutOfOrder, SmallReorderBufferLimitsHowFarAheadItCanLook) {
     EXPECT_LT(big.totalCycles, tiny.totalCycles);
 }
 
+// F-UA4: with one unit of each kind, two independent multiplies cannot start together.
+TEST(OutOfOrder, ExecutionUnitsLimitWhatStartsTogether) {
+    const auto t = trace("mul r1, r2, r3\nmul r4, r5, r6\naddi r7, r0, 1\n");
+    const auto plenty = simulateOutOfOrder(t, {.width = 4});
+    const auto one = simulateOutOfOrder(t, {.width = 4, .unitsPerKind = 1});
+    EXPECT_EQ(plenty.rows[0].issue, plenty.rows[1].issue);
+    EXPECT_EQ(one.rows[1].issue, one.rows[0].issue + 1);
+    EXPECT_NE(one.rows[1].waitedFor.find("free multiply unit"), std::string::npos);
+    // The add uses an ALU, so the busy multiply unit does not hold it back.
+    EXPECT_EQ(one.rows[2].issue, one.rows[0].issue);
+    EXPECT_LT(plenty.totalCycles, one.totalCycles);
+    EXPECT_EQ(unitName(OpKind::Load), "memory");
+}
+
+TEST(OutOfOrder, WiderIssueIsFasterOnIndependentWork) {
+    std::string src;
+    for (int i = 0; i < 8; ++i) {
+        src += "addi r" + std::to_string(10 + i) + ", r0, 1\n";
+    }
+    const auto t = trace(src);
+    const auto narrow = simulateOutOfOrder(t, {.width = 1});
+    const auto wide = simulateOutOfOrder(t, {.width = 4, .robSize = 32});
+    EXPECT_LT(wide.totalCycles, narrow.totalCycles);
+    EXPECT_GE(wide.ipc(), 2 * narrow.ipc());
+}
+
+// F-UA6: a branch target buffer knows a taken branch's target after the first time.
+TEST(BranchPredictor, TargetBufferRemembersWhereBranchesGo) {
+    const auto t = trace(kLoop10);
+    auto lost = [&](TargetBuffer target) {
+        int sum = 0;
+        for (const auto& p :
+             predictTrace(t, {.kind = PredictorKind::AlwaysTaken, .target = target})) {
+            sum += p.cyclesLost(2);
+        }
+        return sum;
+    };
+    // Always taken: 9 right "taken" guesses and 1 wrong guess at the loop exit (2 cycles).
+    EXPECT_EQ(lost(TargetBuffer::Perfect), 2);
+    EXPECT_EQ(lost(TargetBuffer::Buffer), 3); // only the first taken branch misses the buffer
+    EXPECT_EQ(lost(TargetBuffer::None), 11);  // every right "taken" guess waits for decode
+    const auto p =
+        predictTrace(t, {.kind = PredictorKind::AlwaysTaken, .target = TargetBuffer::Buffer});
+    EXPECT_FALSE(p[0].targetKnown);
+    EXPECT_TRUE(p[1].targetKnown);
+}
+
 TEST(TeachingProgram, ReportsMistakesWithLineNumbers) {
     auto bad = traceTeachingProgram("addi r1, r0, 1\nfoo r1\n");
     ASSERT_FALSE(bad.ok());

@@ -67,3 +67,29 @@ processor.
 13. What is the hit rate for each? Why does 1000 miss the second time with direct-mapped?
 14. For the read of 1040, write down the tag, set and byte-in-line. How are they cut out of the
     address?
+
+## Part E. Settings, presets and compare runs (since CPU Lab 1.2)
+
+Press **Example program** and **Example reads** first. Then open **More settings and presets**
+under the step buttons.
+
+15. Press **Compare the two presets**. CPU Lab opens **Compare runs**. Fill in:
+
+    | Measure | Simple 5-stage RISC (run A) | Modern out-of-order core (run B) |
+    | --- | --- | --- |
+    | Pipeline: total cycles | | |
+    | Out of order: total cycles | | |
+    | Branch prediction: cycles lost | | |
+    | Cache: hits | | |
+
+16. Press **Modern out-of-order core**, then **Keep these settings as run A**. On
+    **Out-of-order**, change **Instructions per cycle** to 1. Open **Compare runs**. How many
+    more cycles does run B need? Change it back to 4 and set **Execution units** to
+    **1 of each kind**. Which instructions now have to wait for a free unit?
+17. On **Branch prediction**, pick the **2-bit counter** and set **Branch target buffer** to
+    **None**, then to **16 entries**. Write down the cycles lost each time. Why does a right
+    guess of "taken" still cost a cycle without a branch target buffer?
+18. On **Cache**, set **Ways** to **Fully associative**. How many hits now, and why? Then type
+    the reads `w1000 1004 w1040 1000` and press **Use these reads**. Compare **Write-back** and
+    **Write-through**: how many lines are written back with each, and what happens on a write
+    miss?

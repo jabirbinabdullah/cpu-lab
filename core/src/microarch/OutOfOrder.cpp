@@ -2,6 +2,7 @@
 #include "cpulab/core/microarch/OutOfOrder.hpp"
 
 #include <algorithm>
+#include <array>
 
 namespace cpulab::microarch {
 
@@ -19,7 +20,23 @@ unsigned latencyOf(const MicroOp& op, const OutOfOrderConfig& c) {
 std::string regName(int r) {
     return "r" + std::to_string(r);
 }
+std::size_t unitIndex(OpKind kind) noexcept {
+    switch (kind) {
+    case OpKind::Mul:
+        return 1;
+    case OpKind::Load:
+    case OpKind::Store:
+        return 2;
+    default:
+        return 0;
+    }
+}
 } // namespace
+
+std::string_view unitName(OpKind kind) noexcept {
+    constexpr std::array<std::string_view, 3> names = {"ALU", "multiply", "memory"};
+    return names.at(unitIndex(kind));
+}
 
 OutOfOrderResult simulateOutOfOrder(const std::vector<MicroOp>& trace,
                                     const OutOfOrderConfig& config) {
@@ -52,6 +69,7 @@ OutOfOrderResult simulateOutOfOrder(const std::vector<MicroOp>& trace,
         }
         // 2. Issue the instructions whose inputs are ready.
         unsigned issued = 0;
+        std::array<unsigned, 3> busy{}; // instructions started this cycle, per kind of unit
         for (std::size_t i = committed; i < dispatched && issued < width; ++i) {
             auto& row = result.rows[i];
             if (row.issue != 0) {
@@ -92,6 +110,11 @@ OutOfOrderResult simulateOutOfOrder(const std::vector<MicroOp>& trace,
                     }
                 }
             }
+            if (ready && config.unitsPerKind != 0 &&
+                busy.at(unitIndex(row.op.kind)) >= config.unitsPerKind) {
+                ready = false;
+                why = "needs a free " + std::string(unitName(row.op.kind)) + " unit";
+            }
             if (!ready) {
                 if (row.waitedFor.empty() && !why.empty()) {
                     row.waitedFor = why;
@@ -103,6 +126,7 @@ OutOfOrderResult simulateOutOfOrder(const std::vector<MicroOp>& trace,
             }
             row.issue = cycle;
             row.complete = cycle + static_cast<int>(latencyOf(row.op, config));
+            ++busy.at(unitIndex(row.op.kind));
             ++issued;
         }
         // 3. Dispatch new instructions into the reorder buffer while there is room.

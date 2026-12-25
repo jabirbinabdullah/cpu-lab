@@ -8,7 +8,9 @@
 
 #include "AppState.h"
 #include "Ui.h"
+#include "cpulab/viewmodel/Text.hpp"
 
+#include <algorithm>
 #include <chrono>
 
 namespace winrt::CpuLab::implementation {
@@ -17,9 +19,12 @@ namespace ui = CpuLabApp::ui;
 using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 using cpulab::viewmodel::CellKind;
+using cpulab::viewmodel::fill;
 using cpulab::viewmodel::InsideCpuViewModel;
+using cpulab::viewmodel::InsidePreset;
 using cpulab::viewmodel::InsideTab;
 using cpulab::viewmodel::RobState;
+using cpulab::viewmodel::text;
 using Microsoft::UI::Xaml::Controls::Primitives::ToggleButton;
 
 namespace {
@@ -138,7 +143,7 @@ void InsideCpuPage::OnTabChanged(SelectorBar const& sender,
         return;
     }
     stopPlaying();
-    model().setTab(static_cast<InsideTab>(std::min<uint32_t>(index, 3)));
+    model().setTab(static_cast<InsideTab>(std::min<uint32_t>(index, 4)));
     refresh();
 }
 
@@ -229,6 +234,37 @@ void InsideCpuPage::OnExampleReads(IInspectable const&, RoutedEventArgs const&) 
     OnUseReads(nullptr, nullptr);
 }
 
+void InsideCpuPage::OnPresetSimple(IInspectable const&, RoutedEventArgs const&) {
+    stopPlaying();
+    model().applyPreset(InsidePreset::SimpleRisc);
+    refresh();
+}
+
+void InsideCpuPage::OnPresetModern(IInspectable const&, RoutedEventArgs const&) {
+    stopPlaying();
+    model().applyPreset(InsidePreset::ModernOutOfOrder);
+    refresh();
+}
+
+void InsideCpuPage::OnKeepRunA(IInspectable const&, RoutedEventArgs const&) {
+    stopPlaying();
+    model().keepAsRunA();
+    refresh();
+}
+
+void InsideCpuPage::OnComparePresets(IInspectable const&, RoutedEventArgs const&) {
+    stopPlaying();
+    model().comparePresets();
+    Tabs().SelectedItem(Tabs().Items().GetAt(4)); // OnTabChanged shows the Compare runs tab
+    refresh();
+}
+
+void InsideCpuPage::OnClearRunA(IInspectable const&, RoutedEventArgs const&) {
+    stopPlaying();
+    model().clearRunA();
+    refresh();
+}
+
 void InsideCpuPage::showProblem(std::string const& message) {
     ProgramProblem().Message(ui::wide(message));
     ProgramProblem().IsOpen(true);
@@ -258,6 +294,7 @@ void InsideCpuPage::refresh() {
     }
 
     drawOptions(vm);
+    drawSettings(vm);
     drawStats(vm);
     ContentPanel().Children().Clear();
     switch (vm.tab()) {
@@ -272,6 +309,9 @@ void InsideCpuPage::refresh() {
         break;
     case InsideTab::Cache:
         drawCache(vm);
+        break;
+    case InsideTab::Compare:
+        drawCompare(vm);
         break;
     }
     drawExplanation(vm);
@@ -292,6 +332,48 @@ void InsideCpuPage::drawOptions(InsideCpuViewModel const& vm) {
             }
         });
         OptionsPanel().Children().Append(button);
+    }
+}
+
+void InsideCpuPage::drawSettings(InsideCpuViewModel const& vm) {
+    auto const runA = vm.runA();
+    ClearRunAButton().IsEnabled(runA.has_value());
+    RunAText().Text(runA ? ui::wide(text("inside.runAKept")) : hstring{});
+    auto const preset = vm.matchingPreset();
+    PresetText().Text(
+        preset ? ui::wide(fill(text("inside.presetNow"), {InsideCpuViewModel::presetName(*preset)}))
+               : hstring{});
+
+    auto const key = std::make_pair(vm.tab(), vm.settings());
+    if (drawnSettings_ && *drawnSettings_ == key) {
+        return; // nothing changed, so leave any open list alone
+    }
+    drawnSettings_ = key;
+    SettingsLists().Children().Clear();
+    auto const lists = vm.settingLists();
+    NoSettingsText().Visibility(lists.empty() ? Microsoft::UI::Xaml::Visibility::Visible
+                                              : Microsoft::UI::Xaml::Visibility::Collapsed);
+    for (std::size_t i = 0; i < lists.size(); ++i) {
+        ComboBox box;
+        box.Header(box_value(ui::wide(lists[i].label)));
+        box.MinWidth(150);
+        for (auto const& choice : lists[i].choices) {
+            box.Items().Append(box_value(ui::wide(choice)));
+        }
+        box.SelectedIndex(static_cast<int32_t>(lists[i].selected));
+        ui::setAccessibleName(box, lists[i].label);
+        // Added after SelectedIndex, so filling the list does not count as a pick.
+        box.SelectionChanged([weak = get_weak(), i](IInspectable const& sender, auto const&) {
+            auto self = weak.get();
+            auto const index = sender.as<ComboBox>().SelectedIndex();
+            if (!self || index < 0) {
+                return;
+            }
+            self->stopPlaying();
+            model().pickSetting(i, static_cast<std::size_t>(index));
+            self->refresh();
+        });
+        SettingsLists().Children().Append(box);
     }
 }
 
@@ -424,11 +506,7 @@ void InsideCpuPage::scrollToCycle(int cycle) {
 
 void InsideCpuPage::drawOutOfOrder(InsideCpuViewModel const& vm) {
     auto panel = ContentPanel();
-    panel.Children().Append(
-        ui::text("Two instructions enter per cycle. Each one runs as soon as its inputs are "
-                 "ready, even before older ones, but they always retire in program order. "
-                 "Renaming gives each result its own physical register (p32, p33, ...).",
-                 L"WrapText"));
+    panel.Children().Append(ui::text(vm.outOfOrderNote(), L"WrapText"));
 
     std::initializer_list<double> const widths = {180, 110, 60, 60, 60, 70, 0};
     panel.Children().Append(rowFrame(headerRow(widths, {"Instruction", "Renamed", "Enters", "Runs",
@@ -571,10 +649,14 @@ void InsideCpuPage::drawCache(InsideCpuViewModel const& vm) {
         ui::place(grid, ui::text(std::to_string(l.set), L"CellText"), 0);
         ui::place(grid, ui::text(std::to_string(l.way), L"CellText"), 1);
         ui::place(grid, ui::text(l.tag, l.valid ? L"CellText" : L"DimText"), 2);
-        ui::place(grid, ui::text(l.range, l.valid ? L"CellText" : L"DimText"), 3);
-        ui::setAccessibleName(
-            grid, "Set " + std::to_string(l.set) + " way " + std::to_string(l.way) + ": " +
-                      (l.valid ? "holds " + l.range : "empty") + (l.lastUsed ? ", just used" : ""));
+        ui::place(
+            grid,
+            ui::text(l.range + (l.dirty ? "  (changed)" : ""), l.valid ? L"CellText" : L"DimText"),
+            3);
+        ui::setAccessibleName(grid,
+                              "Set " + std::to_string(l.set) + " way " + std::to_string(l.way) +
+                                  ": " + (l.valid ? "holds " + l.range : "empty") +
+                                  (l.dirty ? ", changed" : "") + (l.lastUsed ? ", just used" : ""));
         lines.Children().Append(rowFrame(grid, l.lastUsed));
     }
     Grid::SetColumn(lines, 0);
@@ -584,10 +666,11 @@ void InsideCpuPage::drawCache(InsideCpuViewModel const& vm) {
     reads.Spacing(2);
     reads.Children().Append(heading("Reads"));
     for (auto const& r : vm.cacheReads()) {
-        auto grid = ui::row({90, 0});
-        ui::place(grid, ui::text(r.address, r.shown ? L"CellText" : L"DimText"), 0);
+        auto grid = ui::row({120, 0});
+        auto const shownAddress = (r.write ? "write " : "") + r.address;
+        ui::place(grid, ui::text(shownAddress, r.shown ? L"CellText" : L"DimText"), 0);
         ui::place(grid, ui::text(r.result, r.hit ? L"ChangedText" : L"CautionText"), 1);
-        ui::setAccessibleName(grid, r.address + (r.shown ? ": " + r.result : ": not read yet"));
+        ui::setAccessibleName(grid, shownAddress + (r.shown ? ": " + r.result : ": not done yet"));
         reads.Children().Append(rowFrame(grid, r.current));
     }
     Grid::SetColumn(reads, 1);
@@ -598,6 +681,93 @@ void InsideCpuPage::drawCache(InsideCpuViewModel const& vm) {
                                      "about 4 cycles, the second level about 14, and main "
                                      "memory about 200.",
                                      L"LabelText"));
+}
+
+void InsideCpuPage::drawCompare(InsideCpuViewModel const& vm) {
+    // F-UA11: the same program and reads with two sets of settings, as bars side by side.
+    constexpr double kBarWidth = 360; // the longer of the two bars
+    auto panel = ContentPanel();
+    auto const runA = vm.runA();
+    if (!runA) {
+        panel.Children().Append(ui::text(text("inside.compare.howTo"), L"WrapText"));
+        StackPanel buttons;
+        buttons.Orientation(Orientation::Horizontal);
+        buttons.Spacing(8);
+        Button keep;
+        keep.Content(box_value(ui::wide(text("inside.keepRunA"))));
+        keep.Click([weak = get_weak()](auto const&, auto const&) {
+            if (auto self = weak.get()) {
+                self->OnKeepRunA(nullptr, nullptr);
+            }
+        });
+        Button presets;
+        presets.Content(box_value(ui::wide(text("inside.comparePresets"))));
+        presets.Click([weak = get_weak()](auto const&, auto const&) {
+            if (auto self = weak.get()) {
+                self->OnComparePresets(nullptr, nullptr);
+            }
+        });
+        buttons.Children().Append(presets);
+        buttons.Children().Append(keep);
+        panel.Children().Append(buttons);
+        return;
+    }
+    panel.Children().Append(ui::text(text("inside.compare.intro"), L"WrapText"));
+
+    // What each run used.
+    Grid who;
+    who.ColumnSpacing(12);
+    for (int k = 0; k < 2; ++k) {
+        ColumnDefinition column;
+        column.Width(GridLengthHelper::FromValueAndType(1, GridUnitType::Star));
+        who.ColumnDefinitions().Append(column);
+    }
+    auto describeRun = [&](std::string_view title, cpulab::viewmodel::InsideSettings const& st,
+                           wchar_t const* barStyle, int column) {
+        StackPanel box;
+        box.Spacing(4);
+        StackPanel titleRow;
+        titleRow.Orientation(Orientation::Horizontal);
+        titleRow.Spacing(8);
+        Border swatch;
+        swatch.Style(ui::style(barStyle));
+        swatch.Width(22);
+        titleRow.Children().Append(swatch);
+        titleRow.Children().Append(heading(std::string(title)));
+        box.Children().Append(titleRow);
+        for (auto const& line : InsideCpuViewModel::describe(st)) {
+            box.Children().Append(ui::text(line, L"LabelText"));
+        }
+        Grid::SetColumn(box, column);
+        who.Children().Append(box);
+    };
+    describeRun(text("inside.runA"), *runA, L"CompareBarA", 0);
+    describeRun(text("inside.runB"), vm.settings(), L"CompareBarB", 1);
+    panel.Children().Append(who);
+
+    // One pair of bars for each measure.
+    for (auto const& row : vm.compareRows()) {
+        StackPanel group;
+        group.Spacing(4);
+        group.Children().Append(heading(row.label));
+        double const most = std::max({row.aValue, row.bValue, 1.0});
+        auto bar = [&](std::string_view name, std::string const& value, double amount,
+                       wchar_t const* barStyle) {
+            auto line = ui::row({70, kBarWidth + 12, 0});
+            ui::place(line, ui::text(name, L"LabelText"), 0);
+            Border b;
+            b.Style(ui::style(barStyle));
+            b.Width(std::max(2.0, kBarWidth * amount / most));
+            ui::place(line, b, 1);
+            ui::place(line, ui::text(value, L"CellText"), 2);
+            ui::setAccessibleName(line, row.label + ", " + std::string(name) + ": " + value);
+            group.Children().Append(line);
+        };
+        bar(text("inside.runA"), row.a, row.aValue, L"CompareBarA");
+        bar(text("inside.runBShort"), row.b, row.bValue, L"CompareBarB");
+        group.Children().Append(ui::text(row.verdict, L"StrongText"));
+        panel.Children().Append(group);
+    }
 }
 
 } // namespace winrt::CpuLab::implementation

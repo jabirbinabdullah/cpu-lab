@@ -77,16 +77,17 @@ TEST(ScreenText, UnknownKeyShowsTheKey) {
 TEST(ScreenText, KeysTheAppUsesExist) {
     // The Windows app cannot be built here, so the keys it asks for are listed in this test.
     for (const auto* key :
-         {"presentation.title",    "presentation.on",       "presentation.off",
-          "presentation.tooltip",  "presentation.size",     "presentation.help",
-          "predict.tab",           "predict.help",          "predict.target",
-          "predict.guess",         "predict.guessHint",     "predict.button",
-          "predict.resetScore",    "session.save",          "session.saveTooltip",
-          "session.export",        "session.exportTooltip", "session.fileType",
-          "session.textType",      "session.saved",         "session.exported",
-          "session.saveFailed",    "session.exportFailed",  "session.openFailed",
-          "explain.tab",           "explain.noNext",        "explain.heading.address",
-          "explain.heading.flags", "explain.noLast"}) {
+         {"presentation.title", "presentation.on", "presentation.off", "presentation.tooltip",
+          "presentation.size", "presentation.help", "predict.tab", "predict.help", "predict.target",
+          "predict.guess", "predict.guessHint", "predict.button", "predict.resetScore",
+          "session.save", "session.saveTooltip", "session.export", "session.exportTooltip",
+          "session.fileType", "session.textType", "session.saved", "session.exported",
+          "session.saveFailed", "session.exportFailed", "session.openFailed", "explain.tab",
+          "explain.noNext", "explain.heading.address", "explain.heading.flags", "explain.noLast",
+          // Inside the CPU page (F-UA4, F-UA6, F-UA8, F-UA11, F-UA12)
+          "inside.runAKept", "inside.presetNow", "inside.compare.howTo", "inside.keepRunA",
+          "inside.comparePresets", "inside.compare.intro", "inside.runA", "inside.runB",
+          "inside.runBShort"}) {
         EXPECT_NE(text(key), key) << key;
     }
 }

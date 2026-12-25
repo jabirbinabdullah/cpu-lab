@@ -114,9 +114,38 @@ explains each step in words.
   guess, whether it was right, and how the predictor learns.
 - **Cache:** a small cache of four 16-byte lines, direct-mapped or 2-way. Each memory read shows
   its tag, set and byte-in-line, and whether it hits or misses.
+- **Compare runs:** the same program and memory reads run with two sets of settings, as bars
+  side by side: total pipeline cycles, total out-of-order cycles, cycles lost to branches, and
+  cache hits. See "More settings and presets" below.
 
 Under **Change the program or the memory reads** you can type your own program (a small
-MIPS-like teaching language, see the example) or your own list of addresses for the cache.
+MIPS-like teaching language, see the example) or your own list of addresses for the cache. Put
+`w` in front of an address to make it a write, for example `w1000`.
+
+### More settings and presets
+
+Open **More settings and presets** under the step buttons for every setting of the current tab:
+
+- **Pipeline:** forwarding, and how branches are guessed (always right, always not taken, or
+  with the predictor chosen on the Branch prediction tab).
+- **Out-of-order:** out of order or program order, instructions per cycle (1 to 4), reorder
+  buffer size (4 to 32), execution units (1 or 2 of each kind, or as many as needed) and
+  register renaming.
+- **Branch prediction:** five predictors (always not taken, always taken, 1-bit, 2-bit counter,
+  gshare) and a branch target buffer. Without one, every right guess of "taken" still costs 1
+  cycle while fetch learns where the branch goes.
+- **Cache:** size (32 to 256 bytes), line size (8 to 32 bytes), ways (direct-mapped, 2-way, 4-way
+  or fully associative), replacement (LRU, FIFO or random) and writes (write-back or
+  write-through).
+
+Two ready-made cores set everything at once: **Simple 5-stage RISC** (one instruction at a time,
+in program order, branches guessed not taken, a small direct-mapped write-through cache) and
+**Modern out-of-order core** (4 per cycle, out of order, a 2-bit predictor with a branch target
+buffer, a 4-way write-back cache).
+
+To compare two runs, press **Keep these settings as run A**, change some settings, and open
+**Compare runs**. Run B is always the settings you have now. **Compare the two presets** sets
+run A to the simple core and run B to the modern one.
 
 ## CPU Info
 
